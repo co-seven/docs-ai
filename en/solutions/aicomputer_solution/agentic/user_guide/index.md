@@ -9,7 +9,7 @@ sidebar_position: 1
 
 [Bianbu Agentic](../index.md) | [简体中文](../../../../../zh/solutions/aicomputer_solution/agentic/user_guide/index.md) | English
 
-This guide is for Bianbu Desktop users who already have BiBit installed. If you have questions or suggestions, ask in the developer community. The documentation is updated regularly.
+This guide is for anyone installing or using BiBit on Bianbu Desktop. If you have questions or suggestions, ask in the developer community. The documentation is updated regularly.
 
 The interface and available features may vary by version or device. Follow the interface on your device.
 

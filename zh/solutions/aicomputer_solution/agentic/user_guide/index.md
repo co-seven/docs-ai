@@ -9,7 +9,7 @@ sidebar_position: 1
 
 [Bianbu Agentic](../index.md) | 中文 | [English](../../../../../en/solutions/aicomputer_solution/agentic/user_guide/index.md)
 
-本指南面向已经安装 BiBit 的 Bianbu 桌面用户。如有问题或改进建议，可到开发者社区反馈，文档会持续更新。
+本指南面向在 Bianbu 桌面安装和使用 BiBit 的用户。如有问题或改进建议，可到开发者社区反馈，文档会持续更新。
 
 不同版本或设备的界面和功能可能略有差异，请以实际界面为准。
 
