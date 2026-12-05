@@ -35,7 +35,9 @@ Figure: The main window with New Chat, expert selection, and the message input b
 
 ## Set Up Your First Model
 
-When Bianbu Runtime is connected but no global model is selected, the main window shows an **Add the first model** prompt. Click **Add model** in the prompt to open the model list. If you do not see the prompt or have already dismissed it, open **Settings → Management → Models**.
+When Bianbu Runtime is connected but no global model is selected, the main window shows an **API Key not configured** prompt. Cloud chat is unavailable, but local commands such as opening the browser still work. Click **Add model** in the prompt to open the model list. If you do not see the prompt or selected **Not now**, open **Settings → Management → Models**.
+
+![BiBit's API Key not configured prompt with Not now and Add model buttons](../images/runtime-first-model-prompt.png)
 
 If a model is already marked **In use**, you can start chatting. If a model has been added but none is selected, click **Use** next to the model instead of adding it again.
 
