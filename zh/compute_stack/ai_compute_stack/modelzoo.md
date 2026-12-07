@@ -24,6 +24,9 @@ sidebar_position: 9
     - [Qwen](#qwen)
     - [HunYuan](#hunyuan)
     - [Llama](#llama)
+    - [Gemma](#gemma)
+    - [MiniCPM](#minicpm)
+    - [K3 长上下文性能](#k3-长上下文性能)
   - [多模态大模型](#多模态大模型)
     - [测试方式](#测试方式-2)
     - [VLM](#vlm)
@@ -262,59 +265,116 @@ P999 Latency: 0.00730163 s
 
 ## 大模型
 
-- K3
->- llama.cpp版本：[0.1.1](https://github.com/spacemit-com/llama.cpp/releases/download/spacemit-llama.cpp.riscv64.0.1.1/spacemit-llama.cpp.riscv64.0.1.1.tar.gz)
->- OS：bianbu-4.0rc3
->- date：2026-5-26
+- 推理引擎使用 [SpacemiT llama.cpp v0.2.6](https://github.com/spacemit-com/llama.cpp/releases/tag/v0.2.6)（build 12644，提交 `ed76dac39`）。
+- K1 使用 MUSE-Pi，运行 Bianbu 2.2（Linux `6.6.63`）。X60 频率为 1.80 GHz，CCI 频率为 614.4 MHz。
+- K3 使用 SpacemiT K3 Pico-ITX，运行 Bianbu 4.0.8（Linux `6.18.3-generic`）。X100 频率为 2.00 GHz，A100 频率为 1.80 GHz，CCI 频率为 1.00 GHz。
+- 测试日期为 2026-12-05 至 2026-12-07。
 
 ### 测试方式
-~~~
-# 进入spacemit-llama.cpp库路径
-# cd {spacemit-llama.cpp}/
-export LD_LIBRARY_PATH=./lib/
 
-# 调整为自己的${model_path}(模型文件路径)，${num of cores}(选择跑几个核心)
-./bin/llama-bench -m ${model_path} -t ${num of cores} -p 128 -n 128 -mmp 0 -fa 1 -ub 128
+使用 `llama-bench` 和 `ggml-spacemit` 后端（设备 `SPACEMIT0`），开启 Flash Attention，K/V 缓存均为 F16，模型加载模式为 `none`。所有吞吐单位均为 token/s。
 
-# 输出信息如下
-CPU_RISCV64_SPACEMIT: tcm is available, blk_size: 393216, blk_num: 8, is_fake_tcm: 0
-CPU_RISCV64_SPACEMIT: num_cores: 16, num_perfer_cores: 8, perfer_core_arch_id: a064, exclude_main_thread: 0, use_ime1: 0, use_ime2: 1, mem_backend: HPAGE, cpu_mask: ff00, aicpu_id_offset: 8
-CPU_RISCV64_SPACEMIT: alloc_chunk: open(/dev/tcm_sync_mem) failed, errno=2
-CPU_RISCV64_SPACEMIT: failed to allocate init_barrier from shared mem, falling back to heap
-| model                          |       size |     params | backend    | threads | n_ubatch | fa | mmap |            test |                  t/s |
-| ------------------------------ | ---------: | ---------: | ---------- | ------: | -------: | -: | ---: | --------------: | -------------------: |
-| qwen3 0.6B Q4_0                | 358.78 MiB |   596.05 M | CPU        |       8 |      128 |  1 |    0 |           pp128 |        499.75 ± 0.22 |
-| qwen3 0.6B Q4_0                | 358.78 MiB |   596.05 M | CPU        |       8 |      128 |  1 |    0 |           tg128 |         53.35 ± 0.03 |
-~~~
+短测的 PP128 测量 128 个输入 token 的预填充吞吐，TG128 测量空上下文下生成 128 个 token 的吞吐。短测使用 `-b 2048 -ub 128`，默认预热后各计时 3 次，表中取均值。长测使用 `-b 2048 -ub 2048`，默认预热后每项计时 1 次。
+
+将以下路径换成实际安装目录和 GGUF 文件路径。[Spine Runtime](https://github.com/spacemit-com/spine-runtime)
+
+```bash
+export LLAMA_CPP_DIR=/path/to/spacemit-llama.cpp.riscv64.0.2.6
+export SPINE_RUNTIME_DIR=/path/to/spine-runtime
+export MODEL_PATH=/path/to/model.gguf
+export LD_LIBRARY_PATH="$LLAMA_CPP_DIR/lib:$SPINE_RUNTIME_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export GGML_SPACEMIT_BACKEND=1
+```
+
+#### K1 短上下文
+
+使用 4 个线程和 4 个后端 worker，绑定核心 0–3。
+
+```bash
+GGML_SPACEMIT_WORKERS=4 SPACEMIT_PERFER_CORE_ID=0,1,2,3 \
+  "$LLAMA_CPP_DIR/bin/llama-bench" -m "$MODEL_PATH" --device SPACEMIT0 \
+  -t 4 -b 2048 -ub 128 -fa on -ctk f16 -ctv f16 -lm none \
+  -p 128 -n 128 -r 3 -o json
+```
+
+#### K3 短上下文
+
+使用 8 个线程和 8 个后端 worker，绑定 A100 核心 8–15。
+
+```bash
+GGML_SPACEMIT_WORKERS=8 SPACEMIT_PERFER_CORE_ID=8,9,10,11,12,13,14,15 \
+  "$LLAMA_CPP_DIR/bin/llama-bench" -m "$MODEL_PATH" --device SPACEMIT0 \
+  -t 8 -b 2048 -ub 128 -fa on -ctk f16 -ctv f16 -lm none \
+  -p 128 -n 128 -r 3 -o json
+```
+
+#### K3 长上下文
+
+沿用 K3 的线程和核心设置。PP10240 测量 10,240 个输入 token 的预填充吞吐。TG128（10K 上下文）只计已有上下文后生成 128 个 token 的时间。
+
+```bash
+export GGML_SPACEMIT_WORKERS=8
+export SPACEMIT_PERFER_CORE_ID=8,9,10,11,12,13,14,15
+
+# 预填充 10,240 个 token
+"$LLAMA_CPP_DIR/bin/llama-bench" -m "$MODEL_PATH" --device SPACEMIT0 \
+  -t 8 -b 2048 -ub 2048 -fa on -ctk f16 -ctv f16 -lm none \
+  -p 10240 -n 0 -r 1 -o json
+
+# 在已有 10,240 个 token 的上下文中生成 128 个 token
+"$LLAMA_CPP_DIR/bin/llama-bench" -m "$MODEL_PATH" --device SPACEMIT0 \
+  -t 8 -b 2048 -ub 2048 -fa on -ctk f16 -ctv f16 -lm none \
+  -p 0 -n 128 -d 10240 -r 1 -o json
+```
+
+短测表中的「—」表示该平台本轮未测。
 
 ### Qwen
 
-- K3
-
-| 模型名 | 量化类型 | PP128 (token/s) | TG128 (token/s) | PP1280 (token/s) | TG1280 (token/s) |
-| --- | --- | --- | --- | --- | --- |
-| [qwen3-0.6B](https://www.modelscope.cn/models/unsloth/Qwen3-0.6B-GGUF/file/view/master/Qwen3-0.6B-Q4_0.gguf?status=2) | Q4_0 | 499.75 | 53.35 | - | - |
-| [qwen3-1.7B](https://www.modelscope.cn/models/unsloth/Qwen3-1.7B-GGUF/file/view/master/Qwen3-1.7B-Q4_0.gguf?status=2) | Q4_0 | 229.79 | 23.11 | - | - |
-| [qwen3-4B](https://www.modelscope.cn/models/unsloth/Qwen3-4B-GGUF/file/view/master/Qwen3-4B-Q4_0.gguf?status=2) | Q4_0 | 76.44 | 11.03 | - | - |
-| [qwen3-moe-30B-A3B](https://www.modelscope.cn/models/unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF/file/view/master/Qwen3-30B-A3B-Instruct-2507-Q4_0.gguf?status=2) | Q4_0 | 55.67 | 12.32 | 44.03 | 11.17
-| [qwen3.5-0.8B](https://www.modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/file/view/master/Qwen3.5-0.8B-Q4_0.gguf?status=2) | Q4_0 | 182.69 | 29.33 | - | - |
-| [qwen3.5-2B](https://www.modelscope.cn/models/unsloth/Qwen3.5-2B-GGUF/file/view/master/Qwen3.5-2B-Q4_0.gguf?status=2) | Q4_1 | 112.22 | 16.15 | - | - |
+| 模型名 | 量化类型 | K1 PP128 | K1 TG128 | K3 PP128 | K3 TG128 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [Qwen3-0.6B](https://www.modelscope.cn/models/unsloth/Qwen3-0.6B-GGUF/file/view/master/Qwen3-0.6B-Q4_0.gguf?status=2) | Q4_0 | 58.27 | 11.28 | 1138.51 | 49.00 |
+| [Qwen3-1.7B](https://www.modelscope.cn/models/unsloth/Qwen3-1.7B-GGUF/file/view/master/Qwen3-1.7B-Q4_0.gguf?status=2) | Q4_0 | 17.41 | 5.12 | 516.95 | 20.41 |
+| [Qwen3-30B-A3B-Instruct-2507](https://www.modelscope.cn/models/unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF/file/view/master/Qwen3-30B-A3B-Instruct-2507-Q4_0.gguf?status=2) | Q4_0 | — | — | 114.35 | 11.53 |
+| [Qwen3.5-0.8B](https://www.modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/file/view/master/Qwen3.5-0.8B-Q4_0.gguf?status=2) | Q4_0 | 23.42 | 6.80 | 563.09 | 34.07 |
+| [Qwen3.5-2B](https://www.modelscope.cn/models/unsloth/Qwen3.5-2B-GGUF/file/view/master/Qwen3.5-2B-Q4_0.gguf?status=2) | Q4_0 | 9.87 | 3.12 | 349.17 | 18.02 |
+| [Qwen3.5-35B-A3B](https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/blob/main/Qwen3.5-35B-A3B-UD-Q4_K_XL.gguf) | UD-Q4_K_XL | — | — | 63.08 | 8.21 |
+| Qwen3.6-35B-A3B | Q4_0 | — | — | 96.93 | 10.35 |
 
 ### HunYuan
 
-- K3
-
-| 模型名 | 量化类型 | PP128 (token/s) | TG128 (token/s) | PP1280 (token/s) | TG1280 (token/s) |
-| --- | --- | --- | --- | --- | --- |
-| [HY-MT1.5-1.8B](https://www.modelscope.cn/models/Tencent-Hunyuan/HY-MT1.5-1.8B-GGUF/resolve/master/HY-MT1.5-1.8B-Q4_K_M.gguf) | Q4_K_M | 157.81 | 20.15 | - | - |
+| 模型名 | 量化类型 | K1 PP128 | K1 TG128 | K3 PP128 | K3 TG128 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| HY-MT1.5-1.8B-XH | Q4_K_M | 13.44 | 3.98 | 369.76 | 18.43 |
 
 ### Llama
 
-- K3
+| 模型名 | 量化类型 | K3 PP128 | K3 TG128 |
+| --- | --- | ---: | ---: |
+| [Llama 2 7B](https://www.modelscope.cn/models/TheBloke/Llama-2-7B-GGUF/resolve/master/llama-2-7b.Q4_0.gguf) | Q4_0 | 154.16 | 5.92 |
 
-| 模型名 | 量化类型 | PP128 (token/s) | TG128 (token/s) | PP1280 (token/s) | TG1280 (token/s) |
-| --- | --- | --- | --- | --- | --- |
-| [llama2-7B](https://www.modelscope.cn/models/TheBloke/Llama-2-7B-GGUF/resolve/master/llama-2-7b.Q4_0.gguf) | Q4_0 | 50.40 | 7.07 | - | - |
+### Gemma
+
+| 模型名 | 量化类型 | K3 PP128 | K3 TG128 |
+| --- | --- | ---: | ---: |
+| gemma-4-E2B-it | Q4_0 | 242.47 | 15.48 |
+
+### MiniCPM
+
+| 模型名 | 量化类型 | K3 PP128 | K3 TG128 |
+| --- | --- | ---: | ---: |
+| [MiniCPM5-15B-A2.5B](https://www.modelscope.cn/models/OpenBMB/MiniCPM5-15B-A2.5B-GGUF/resolve/master/MiniCPM5-15B-A2.5B-Q4_K_M.gguf) | Q4_K_M | 117.38 | 13.28 |
+
+### K3 长上下文性能
+
+| 模型名 | 量化类型 | PP10240 | TG128（10K 上下文） |
+| --- | --- | ---: | ---: |
+| Qwen3.5-2B | Q4_0 | 356.28 | 15.56 |
+| gemma-4-E2B-it | Q4_0 | 247.24 | 13.56 |
+| Qwen3-30B-A3B-Instruct-2507 | Q4_0 | 41.66 | 4.89 |
+| Qwen3.6-35B-A3B | Q4_0 | 116.24 | 8.84 |
+| Qwen3.5-35B-A3B | UD-Q4_K_XL | 68.44 | 7.29 |
+| MiniCPM5-15B-A2.5B | Q4_K_M | 56.05 | 4.94 |
 
 ## 多模态大模型
 
