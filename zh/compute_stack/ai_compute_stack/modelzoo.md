@@ -415,12 +415,6 @@ export GGML_SPACEMIT_WORKERS="$LLM_THREADS"
   --warmup --cache-ram 0 --no-cache-prompt --host 127.0.0.1 --port 8080
 ```
 
-VLM 按表格设置 `config.json` 中 `vision_model.ep_config` 的 `SPACEMIT_EP_INTRA_THREAD_NUM`（4 或 8）和 `SPACEMIT_EP_INTER_THREAD_NUM`（1）。`SPACEMIT_EP_INTRA_THREAD_AFFINITY` 使用对应的分号分隔核心列表，K3 为 `8;9;10;11` 或 `8;9;10;11;12;13;14;15`，K1 为 `0;1;2;3`。向 `/v1/chat/completions` 串行发送同一张 1206 × 1520 JPEG 和提示词 `Describe this image.`。毫秒数为从发送流式请求到收到首个文本 token 的延迟，首轮预热后取 3 次均值。表中图像规格为视觉编码器的输入分辨率。
-
-ASR 使用 16 kHz 单声道 PCM 音频，将 `-ub` 改为 128，并按表格设置 LLM 和编码器核数。Qwen3-ASR 和 Fun-ASR Nano 将 `--jinja` 换成 `--no-jinja --chat-template chatml`，向 `/v1/chat/completions` 提交音频。Qwen3-ASR 的文本提示为 `language Chinese<asr_text>`，Fun-ASR Nano 在音频后加 `语音转写：`。Gemma4 ASR 使用 `/v1/audio/transcriptions`。每个样本先预热一次。RTF 为串行请求总耗时除以对应音频总时长。
-
-请求示例见 [llama.cpp 使用文档](./llama.cpp.md) 和 [SpacemiT ASR 示例](https://github.com/spacemit-com/model-zoo-asr/blob/main/README.md)。
-
 ### VLM
 
 - K3（LLM 8 核）
