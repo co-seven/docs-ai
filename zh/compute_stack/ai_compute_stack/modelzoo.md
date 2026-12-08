@@ -345,7 +345,7 @@ export SPACEMIT_PERFER_CORE_ID=8,9,10,11,12,13,14,15
 
 | 模型名 | 量化类型 | K1 PP128 | K1 TG128 | K3 PP128 | K3 TG128 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [HY-MT1.5-1.8B-XH](https://modelscope.cn/models/Tencent-Hunyuan/HY-MT1.5-1.8B-GGUF/resolve/master/HY-MT1.5-1.8B-Q4_K_M.gguf?view=false) | Q4_K_M | 13.44 | 3.98 | 369.76 | 18.43 |
+| [HY-MT1.5-1.8B-XH](https://modelscope.cn/models/shoujiekeji/HY-MT1.5-1.8B-GGUF/resolve/d642e5aee877db6215d9e931791f5dc6cc8a5305/HY-MT1.5-1.8B-XH-Q4_K_M.gguf) | Q4_K_M | 13.44 | 3.98 | 369.76 | 18.43 |
 
 ### Llama
 
@@ -357,7 +357,7 @@ export SPACEMIT_PERFER_CORE_ID=8,9,10,11,12,13,14,15
 
 | 模型名 | 量化类型 | K3 PP128 | K3 TG128 |
 | --- | --- | ---: | ---: |
-| [Gemma-4-E2B-it](https://modelscope.cn/models/unsloth/gemma-4-E2B-it-GGUF/resolve/master/gemma-4-E2B-it-Q4_0.gguf?view=false) | Q4_0 | 242.47 | 15.48 |
+| [Gemma-4-E2B-it](https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/90f9618340396838ee7ff5b0ba2da27da62953d3/gemma-4-E2B-it-Q4_0.gguf) | Q4_0 | 242.47 | 15.48 |
 
 ### MiniCPM
 
