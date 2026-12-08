@@ -27,7 +27,6 @@ sidebar_position: 9
       - [Llama](#llama)
       - [Gemma](#gemma)
       - [MiniCPM](#minicpm)
-      - [长上下文性能](#长上下文性能)
     - [K1](#k1)
       - [测试方式](#测试方式-2)
       - [短上下文性能](#短上下文性能)
@@ -310,15 +309,15 @@ export SPACEMIT_PERFER_CORE_ID=8,9,10,11,12,13,14,15
 
 #### Qwen
 
-| 模型名 | 量化类型 | PP128 (token/s) | TG128 (token/s) |
-| --- | --- | ---: | ---: |
-| [Qwen3-0.6B](https://www.modelscope.cn/models/unsloth/Qwen3-0.6B-GGUF/file/view/master/Qwen3-0.6B-Q4_0.gguf?status=2) | Q4_0 | 1138.51 | 49.00 |
-| [Qwen3-1.7B](https://www.modelscope.cn/models/unsloth/Qwen3-1.7B-GGUF/file/view/master/Qwen3-1.7B-Q4_0.gguf?status=2) | Q4_0 | 516.95 | 20.41 |
-| [Qwen3-30B-A3B-Instruct-2507](https://www.modelscope.cn/models/unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF/file/view/master/Qwen3-30B-A3B-Instruct-2507-Q4_0.gguf?status=2) | Q4_0 | 114.35 | 11.53 |
-| [Qwen3.5-0.8B](https://www.modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/file/view/master/Qwen3.5-0.8B-Q4_0.gguf?status=2) | Q4_0 | 563.09 | 34.07 |
-| [Qwen3.5-2B](https://www.modelscope.cn/models/unsloth/Qwen3.5-2B-GGUF/file/view/master/Qwen3.5-2B-Q4_0.gguf?status=2) | Q4_0 | 349.17 | 18.02 |
-| [Qwen3.5-35B-A3B](https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/blob/main/Qwen3.5-35B-A3B-UD-Q4_K_XL.gguf) | UD-Q4_K_XL | 63.08 | 8.21 |
-| [Qwen3.6-35B-A3B](https://modelscope.cn/models/bartowski/Qwen_Qwen3.6-35B-A3B-GGUF/resolve/master/Qwen_Qwen3.6-35B-A3B-Q4_0.gguf?view=false) | Q4_0 | 96.93 | 10.35 |
+| 模型名 | 量化类型 | PP128 (token/s) | TG128 (token/s) | PP10240 (token/s) | TG128（10K 上下文，token/s） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [Qwen3-0.6B](https://www.modelscope.cn/models/unsloth/Qwen3-0.6B-GGUF/file/view/master/Qwen3-0.6B-Q4_0.gguf?status=2) | Q4_0 | 1138.51 | 49.00 | ----- | ----- |
+| [Qwen3-1.7B](https://www.modelscope.cn/models/unsloth/Qwen3-1.7B-GGUF/file/view/master/Qwen3-1.7B-Q4_0.gguf?status=2) | Q4_0 | 516.95 | 20.41 | ----- | ----- |
+| [Qwen3-30B-A3B-Instruct-2507](https://www.modelscope.cn/models/unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF/file/view/master/Qwen3-30B-A3B-Instruct-2507-Q4_0.gguf?status=2) | Q4_0 | 114.35 | 11.53 | 41.66 | 4.89 |
+| [Qwen3.5-0.8B](https://www.modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/file/view/master/Qwen3.5-0.8B-Q4_0.gguf?status=2) | Q4_0 | 563.09 | 34.07 | ----- | ----- |
+| [Qwen3.5-2B](https://www.modelscope.cn/models/unsloth/Qwen3.5-2B-GGUF/file/view/master/Qwen3.5-2B-Q4_0.gguf?status=2) | Q4_0 | 349.17 | 18.02 | 356.28 | 15.56 |
+| [Qwen3.5-35B-A3B](https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/blob/main/Qwen3.5-35B-A3B-UD-Q4_K_XL.gguf) | UD-Q4_K_XL | 63.08 | 8.21 | 68.44 | 7.29 |
+| [Qwen3.6-35B-A3B](https://modelscope.cn/models/bartowski/Qwen_Qwen3.6-35B-A3B-GGUF/resolve/master/Qwen_Qwen3.6-35B-A3B-Q4_0.gguf?view=false) | Q4_0 | 96.93 | 10.35 | 116.24 | 8.84 |
 
 #### HunYuan
 
@@ -334,26 +333,15 @@ export SPACEMIT_PERFER_CORE_ID=8,9,10,11,12,13,14,15
 
 #### Gemma
 
-| 模型名 | 量化类型 | PP128 (token/s) | TG128 (token/s) |
-| --- | --- | ---: | ---: |
-| [Gemma-4-E2B-it](https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/90f9618340396838ee7ff5b0ba2da27da62953d3/gemma-4-E2B-it-Q4_0.gguf) | Q4_0 | 242.47 | 15.48 |
+| 模型名 | 量化类型 | PP128 (token/s) | TG128 (token/s) | PP10240 (token/s) | TG128（10K 上下文，token/s） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [Gemma-4-E2B-it](https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/90f9618340396838ee7ff5b0ba2da27da62953d3/gemma-4-E2B-it-Q4_0.gguf) | Q4_0 | 242.47 | 15.48 | 247.24 | 13.56 |
 
 #### MiniCPM
 
-| 模型名 | 量化类型 | PP128 (token/s) | TG128 (token/s) |
-| --- | --- | ---: | ---: |
-| [MiniCPM5-15B-A2.5B](https://www.modelscope.cn/models/OpenBMB/MiniCPM5-15B-A2.5B-GGUF/resolve/master/MiniCPM5-15B-A2.5B-Q4_K_M.gguf) | Q4_K_M | 117.38 | 13.28 |
-
-#### 长上下文性能
-
-| 模型名 | 量化类型 | PP10240 (token/s) | TG128（10K 上下文，token/s） |
-| --- | --- | ---: | ---: |
-| Qwen3.5-2B | Q4_0 | 356.28 | 15.56 |
-| Gemma-4-E2B-it | Q4_0 | 247.24 | 13.56 |
-| Qwen3-30B-A3B-Instruct-2507 | Q4_0 | 41.66 | 4.89 |
-| Qwen3.6-35B-A3B | Q4_0 | 116.24 | 8.84 |
-| Qwen3.5-35B-A3B | UD-Q4_K_XL | 68.44 | 7.29 |
-| MiniCPM5-15B-A2.5B | Q4_K_M | 56.05 | 4.94 |
+| 模型名 | 量化类型 | PP128 (token/s) | TG128 (token/s) | PP10240 (token/s) | TG128（10K 上下文，token/s） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [MiniCPM5-15B-A2.5B](https://www.modelscope.cn/models/OpenBMB/MiniCPM5-15B-A2.5B-GGUF/resolve/master/MiniCPM5-15B-A2.5B-Q4_K_M.gguf) | Q4_K_M | 117.38 | 13.28 | 56.05 | 4.94 |
 
 ### K1
 
