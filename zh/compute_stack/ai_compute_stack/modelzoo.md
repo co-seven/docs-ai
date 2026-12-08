@@ -454,6 +454,6 @@ export GGML_SPACEMIT_WORKERS="$LLM_THREADS"
 | [Qwen3-ASR 1.7B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-1.7B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 4 / AudioEncoder 4 | 2.133 |
 | [Fun-ASR Nano](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/fun-asr-nano-2512-qq-q4km.tar.gz) | Q4_K_M + 量化 ONNX | LLM 4 / AudioEncoder 4 | 1.046 |
 
-Qwen3-ASR 使用 `001_zh_daily_weather.wav` 和 `004_zh_selling_sausages.wav`，各测 3 次。Fun-ASR Nano 使用 `004_zh_selling_sausages.wav`、`023_en_funasr_sample.mp3` 和 `024_ja_funasr_sample.mp3`，各测 1 次，共 28.558 秒。MP3 转成 16 kHz 单声道 PCM 后发送。
-
-llama.cpp v0.2.6 的 Gemma4 ASR SMT 音频编码走 ONNX Runtime CPU 路径。转写使用 `004_zh_selling_sausages.wav`（14.158 秒）。翻译使用 `024_ja_funasr_sample.mp3`、`025_ko_funasr_sample.mp3` 和 `026_yue_funasr_sample.mp3`，各测 2 次，共 34.104 秒。
+- Qwen3-ASR 转写使用两段中文音频，分别为 1.620 秒和 14.158 秒。
+- Fun-ASR Nano 转写使用中文（14.158 秒）、英语（7.176 秒）和日语（7.224 秒）音频。
+- Gemma4 ASR 转写使用 14.158 秒的中文音频。翻译使用日语（7.224 秒）、韩语（4.644 秒）和粤语（5.184 秒）音频。
