@@ -29,7 +29,6 @@ sidebar_position: 9
       - [MiniCPM](#minicpm)
     - [K1](#k1)
       - [测试方式](#测试方式-2)
-      - [短上下文性能](#短上下文性能)
   - [多模态大模型](#多模态大模型)
     - [测试方式](#测试方式-3)
     - [VLM](#vlm)
@@ -365,8 +364,6 @@ GGML_SPACEMIT_WORKERS=4 SPACEMIT_PERFER_CORE_ID=0,1,2,3 \
   -t 4 -b 2048 -ub 128 -fa on -ctk f16 -ctv f16 -lm none \
   -p 128 -n 128 -r 3 -o json
 ```
-
-#### 短上下文性能
 
 | 模型名 | 量化类型 | PP128 (token/s) | TG128 (token/s) |
 | --- | --- | ---: | ---: |
