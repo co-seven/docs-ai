@@ -341,6 +341,7 @@ export SPACEMIT_PERFER_CORE_ID=8,9,10,11,12,13,14,15
 
 | 模型名 | 量化类型 | PP128 (token/s) | TG128 (token/s) | PP10240 (token/s) | TG128（10K 上下文，token/s） |
 | --- | --- | ---: | ---: | ---: | ---: |
+| [MiniCPM5-2B](https://huggingface.co/bartowski/MiniCPM5-2B-GGUF/resolve/31fee0334c4ed9f1e079afe586ba30cb83e0f883/MiniCPM5-2B-Q4_0.gguf) | Q4_0 | 357.78 | 15.65 | ----- | ----- |
 | [MiniCPM5-15B-A2.5B](https://www.modelscope.cn/models/OpenBMB/MiniCPM5-15B-A2.5B-GGUF/resolve/master/MiniCPM5-15B-A2.5B-Q4_K_M.gguf) | Q4_K_M | 117.38 | 13.28 | 56.05 | 4.94 |
 
 ### K1
@@ -374,6 +375,7 @@ GGML_SPACEMIT_WORKERS=4 SPACEMIT_PERFER_CORE_ID=0,1,2,3 \
 | [Qwen3.5-0.8B](https://www.modelscope.cn/models/unsloth/Qwen3.5-0.8B-GGUF/file/view/master/Qwen3.5-0.8B-Q4_0.gguf?status=2) | Q4_0 | 23.42 | 6.80 |
 | [Qwen3.5-2B](https://www.modelscope.cn/models/unsloth/Qwen3.5-2B-GGUF/file/view/master/Qwen3.5-2B-Q4_0.gguf?status=2) | Q4_0 | 9.87 | 3.12 |
 | [HY-MT1.5-1.8B-XH](https://modelscope.cn/models/shoujiekeji/HY-MT1.5-1.8B-GGUF/resolve/d642e5aee877db6215d9e931791f5dc6cc8a5305/HY-MT1.5-1.8B-XH-Q4_K_M.gguf) | Q4_K_M | 13.44 | 3.98 |
+| [MiniCPM5-2B](https://huggingface.co/bartowski/MiniCPM5-2B-GGUF/resolve/31fee0334c4ed9f1e079afe586ba30cb83e0f883/MiniCPM5-2B-Q4_0.gguf) | Q4_0 | 10.95 | 3.83 |
 
 ## 多模态大模型
 
