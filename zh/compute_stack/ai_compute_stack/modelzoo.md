@@ -378,13 +378,13 @@ GGML_SPACEMIT_WORKERS=4 SPACEMIT_PERFER_CORE_ID=0,1,2,3 \
 
 - K3
 > - llama.cpp版本：[0.2.6](https://github.com/spacemit-com/llama.cpp/releases/download/v0.2.6/spacemit-llama.cpp.riscv64.0.2.6.tar.gz) · [SpineRuntime](https://github.com/spacemit-com/spine-runtime)
-> - 推理引擎版本：[SpacemiT ONNX Runtime 2.0.9](https://github.com/spacemit-com/onnxruntime/releases/download/2.0.9/spacemit-ort.riscv64.2.0.9.tar.gz)
+> - 推理引擎版本：[SpacemiT ONNX Runtime 2.0.6](https://github.com/spacemit-com/onnxruntime/releases/download/2.0.6/spacemit-ort.riscv64.2.0.6.tar.gz)
 > - OS：bianbu-4.0.8
 > - date：2026-12-08
 
 - K1
 > - llama.cpp版本：[0.2.6](https://github.com/spacemit-com/llama.cpp/releases/download/v0.2.6/spacemit-llama.cpp.riscv64.0.2.6.tar.gz) · [SpineRuntime](https://github.com/spacemit-com/spine-runtime)
-> - 推理引擎版本：[SpacemiT ONNX Runtime 2.0.9](https://github.com/spacemit-com/onnxruntime/releases/download/2.0.9/spacemit-ort.riscv64.2.0.9.tar.gz)
+> - 推理引擎版本：[SpacemiT ONNX Runtime 2.0.6](https://github.com/spacemit-com/onnxruntime/releases/download/2.0.6/spacemit-ort.riscv64.2.0.6.tar.gz)
 > - OS：bianbu-2.2
 > - date：2026-12-08
 
@@ -394,7 +394,7 @@ GGML_SPACEMIT_WORKERS=4 SPACEMIT_PERFER_CORE_ID=0,1,2,3 \
 
 ```bash
 export LLAMA_CPP_DIR=/path/to/spacemit-llama.cpp.riscv64.0.2.6
-export ORT_DIR=/path/to/spacemit-ort.riscv64.2.0.9
+export ORT_DIR=/path/to/spacemit-ort.riscv64.2.0.6
 export SPINE_RUNTIME_DIR=/path/to/spine-runtime
 export LD_LIBRARY_PATH="$LLAMA_CPP_DIR/lib:$ORT_DIR/lib:$SPINE_RUNTIME_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
@@ -417,29 +417,29 @@ export GGML_SPACEMIT_WORKERS="$LLM_THREADS"
 
 VLM 按表格设置 `config.json` 中 `vision_model.ep_config` 的 `SPACEMIT_EP_INTRA_THREAD_NUM`（4 或 8）和 `SPACEMIT_EP_INTER_THREAD_NUM`（1）。`SPACEMIT_EP_INTRA_THREAD_AFFINITY` 使用对应的分号分隔核心列表，K3 为 `8;9;10;11` 或 `8;9;10;11;12;13;14;15`，K1 为 `0;1;2;3`。向 `/v1/chat/completions` 串行发送同一张 1206 × 1520 JPEG 和提示词 `Describe this image.`。毫秒数为从发送流式请求到收到首个文本 token 的延迟，首轮预热后取 3 次均值。表中图像规格为视觉编码器的输入分辨率。
 
-ASR 使用 16 kHz 单声道 PCM 音频，将 `-ub` 改为 128，并按表格设置线程数。Qwen3-ASR 使用 `/v1/chat/completions`，Fun-ASR Nano 和 Gemma4 ASR 使用 `/v1/audio/transcriptions`。每个音频样本先预热一次。RTF 为串行请求的总耗时除以对应音频总时长。
+ASR 使用 16 kHz 单声道 PCM 音频，将 `-ub` 改为 128，并按表格设置 LLM 和编码器核数。Qwen3-ASR 和 Fun-ASR Nano 将 `--jinja` 换成 `--no-jinja --chat-template chatml`，向 `/v1/chat/completions` 提交音频。Qwen3-ASR 的文本提示为 `language Chinese<asr_text>`，Fun-ASR Nano 在音频后加 `语音转写：`。Gemma4 ASR 使用 `/v1/audio/transcriptions`。每个样本先预热一次。RTF 为串行请求总耗时除以对应音频总时长。
 
 请求示例见 [llama.cpp 使用文档](./llama.cpp.md) 和 [SpacemiT ASR 示例](https://github.com/spacemit-com/model-zoo-asr/blob/main/README.md)。
 
 ### VLM
 
-- K3
+- K3（LLM 8 核）
 
-| 模型名 | 图像规格 | LLM 8 Core + VisionEncoder 4 Core (ms) | LLM 8 Core + VisionEncoder 8 Core (ms) |
+| 模型名 | 图像规格 | VisionEncoder 4 Core (ms) | VisionEncoder 8 Core (ms) |
 | --- | --- | ---: | ---: |
-| [fastvlm-0.5B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/fastvlm-mm-0.5b-q4_1.tar.gz) | 512 × 512 | 720.68 | 631.01 |
-| [Qwen3-VL-30B-A3B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/qwen30ba3b-mm-q4_1.tar.gz) | 768 × 768 | 11091.00 | 10073.89 |
-| [Qwen3.5-0.8B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/Qwen3.5-0.8B.tar.gz) | 384 × 384 | 1064.20 | 1010.58 |
-| [Qwen3.5-2B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/Qwen3.5-2B.tar.gz) | 384 × 384 | 1832.81 | 1850.83 |
-| [Qwen3.5-4B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/Qwen3.5-4B.tar.gz) | 384 × 384 | 2856.90 | 2858.27 |
+| [fastvlm-0.5B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/fastvlm-mm-0.5b-q4_1.tar.gz) | 512 × 512 | 302.02 | 213.32 |
+| [Qwen3-VL-30B-A3B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/qwen30ba3b-mm-q4_1.tar.gz) | 768 × 768 | 3791.60 | 2849.58 |
+| [Qwen3.5-0.8B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/Qwen3.5-0.8B.tar.gz) | 384 × 384 | 265.20 | 217.32 |
+| [Qwen3.5-2B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/Qwen3.5-2B.tar.gz) | 384 × 384 | 639.36 | 691.42 |
+| [Qwen3.5-4B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/Qwen3.5-4B.tar.gz) | 384 × 384 | 640.00 | 678.75 |
 
-- K1
+- K1（LLM 4 核）
 
-| 模型名 | 图像规格 | LLM 4 Core + VisionEncoder 4 Core (ms) |
+| 模型名 | 图像规格 | VisionEncoder 4 Core (ms) |
 | --- | --- | ---: |
-| [fastvlm-0.5B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/fastvlm-mm-0.5b-q4_1.tar.gz) | 512 × 512 | 4053.92 |
-| [Qwen3.5-0.8B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/Qwen3.5-0.8B.tar.gz) | 384 × 384 | 6716.62 |
-| [Qwen3.5-2B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/Qwen3.5-2B.tar.gz) | 384 × 384 | 16469.75 |
+| [fastvlm-0.5B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/fastvlm-mm-0.5b-q4_1.tar.gz) | 512 × 512 | 2450.56 |
+| [Qwen3.5-0.8B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/Qwen3.5-0.8B.tar.gz) | 384 × 384 | 2160.45 |
+| [Qwen3.5-2B](https://archive.spacemit.com/spacemit-ai/model_zoo/vlm/Qwen3.5-2B.tar.gz) | 384 × 384 | 6639.89 |
 
 ### ASR
 
@@ -447,19 +447,19 @@ ASR 使用 16 kHz 单声道 PCM 音频，将 `-ub` 改为 128，并按表格设�
 
 | 模型名 | 量化方式 | 线程配置 | RTF |
 | --- | --- | --- | ---: |
-| [Qwen3-ASR 0.6B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-0.6B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 8 / AudioEncoder 4 | ----- |
-| [Qwen3-ASR 1.7B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-1.7B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 8 / AudioEncoder 4 | ----- |
-| [Fun-ASR Nano](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/fun-asr-nano-2512-qq-q4km.tar.gz) | Q4_K_M + 量化 ONNX | LLM 4 / AudioEncoder 4 | ----- |
-| [Gemma4 ASR E2B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/gemma4-asr-E2B-q40.tar.gz) | Q4_0 + 量化 ONNX | LLM 8 / ORT CPU（默认） | 1.311（转写）/ 1.289（翻译） |
+| [Qwen3-ASR 0.6B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-0.6B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 8 / AudioEncoder 4 | 0.167 |
+| [Qwen3-ASR 1.7B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-1.7B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 8 / AudioEncoder 4 | 0.344 |
+| [Fun-ASR Nano](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/fun-asr-nano-2512-qq-q4km.tar.gz) | Q4_K_M + 量化 ONNX | LLM 4 / AudioEncoder 4 | 0.188 |
+| [Gemma4 ASR E2B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/gemma4-asr-E2B-q40.tar.gz) | Q4_0 + 量化 ONNX | LLM 8 / ORT CPU（默认） | 0.493（转写）/ 0.392（翻译） |
 
 - K1
 
 | 模型名 | 量化方式 | 线程配置 | RTF |
 | --- | --- | --- | ---: |
-| [Qwen3-ASR 0.6B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-0.6B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 4 / AudioEncoder 4 | ----- |
-| [Qwen3-ASR 1.7B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-1.7B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 4 / AudioEncoder 4 | ----- |
-| [Fun-ASR Nano](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/fun-asr-nano-2512-qq-q4km.tar.gz) | Q4_K_M + 量化 ONNX | LLM 4 / AudioEncoder 4 | ----- |
+| [Qwen3-ASR 0.6B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-0.6B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 4 / AudioEncoder 4 | 1.048 |
+| [Qwen3-ASR 1.7B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-1.7B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 4 / AudioEncoder 4 | 2.133 |
+| [Fun-ASR Nano](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/fun-asr-nano-2512-qq-q4km.tar.gz) | Q4_K_M + 量化 ONNX | LLM 4 / AudioEncoder 4 | 1.046 |
 
-`-----` 表示本轮未取得有效的 RTF。Qwen3-ASR 0.6B、1.7B 和 Fun-ASR Nano 在 ONNX Runtime 2.0.9 下出现空转写、重复输出或请求失败。K3 上保持同一构建、模型和音频，仅换用 2.0.6 的对照请求可以得到有效转写。
+Qwen3-ASR 使用 `001_zh_daily_weather.wav` 和 `004_zh_selling_sausages.wav`，各测 3 次。Fun-ASR Nano 使用 `004_zh_selling_sausages.wav`、`023_en_funasr_sample.mp3` 和 `024_ja_funasr_sample.mp3`，各测 1 次，共 28.558 秒。MP3 转成 16 kHz 单声道 PCM 后发送。
 
-llama.cpp v0.2.6 的 SMT 路径使用 ONNX Runtime CPU 执行 Gemma4 ASR 音频编码器。转写使用 `004_zh_selling_sausages.wav`（14.158 秒）。翻译使用日语、韩语和粤语三条样本，各测 2 次（共 34.104 秒）。
+llama.cpp v0.2.6 的 Gemma4 ASR SMT 音频编码走 ONNX Runtime CPU 路径。转写使用 `004_zh_selling_sausages.wav`（14.158 秒）。翻译使用 `024_ja_funasr_sample.mp3`、`025_ko_funasr_sample.mp3` 和 `026_yue_funasr_sample.mp3`，各测 2 次，共 34.104 秒。
