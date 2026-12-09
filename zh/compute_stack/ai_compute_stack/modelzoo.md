@@ -443,18 +443,18 @@ export GGML_SPACEMIT_WORKERS="$LLM_THREADS"
 
 | 模型名 | 量化方式 | 线程配置 | RTF |
 | --- | --- | --- | ---: |
-| [Qwen3-ASR 0.6B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-0.6B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 8 / AudioEncoder 4 | 0.167 |
-| [Qwen3-ASR 1.7B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-1.7B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 8 / AudioEncoder 4 | 0.344 |
-| [Fun-ASR Nano](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/fun-asr-nano-2512-qq-q4km.tar.gz) | Q4_K_M + 量化 ONNX | LLM 4 / AudioEncoder 4 | 0.188 |
-| [Gemma4 ASR E2B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/gemma4-asr-E2B-q40.tar.gz) | Q4_0 + 量化 ONNX | LLM 8 / ORT CPU（默认） | 0.493（转写）/ 0.392（翻译） |
+| [Qwen3-ASR 0.6B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-0.6B-dynq-q40.tar.gz) | Q4_0 + INT8 动态量化 ONNX | LLM 8 / AudioEncoder 4 | 0.167 |
+| [Qwen3-ASR 1.7B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-1.7B-dynq-q40.tar.gz) | Q4_0 + INT8 动态量化 ONNX | LLM 8 / AudioEncoder 4 | 0.344 |
+| [Fun-ASR Nano](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/fun-asr-nano-2512-qq-q4km.tar.gz) | Q4_K_M + INT8 动态量化 ONNX | LLM 4 / AudioEncoder 4 | 0.188 |
+| [Gemma4 ASR E2B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/gemma4-asr-E2B-q40.tar.gz) | Q4_0 + INT8 动态量化 ONNX | LLM 8 / ORT CPU（默认） | 0.493（转写）/ 0.392（翻译） |
 
 - K1
 
 | 模型名 | 量化方式 | 线程配置 | RTF |
 | --- | --- | --- | ---: |
-| [Qwen3-ASR 0.6B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-0.6B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 4 / AudioEncoder 4 | 1.048 |
-| [Qwen3-ASR 1.7B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-1.7B-dynq-q40.tar.gz) | Q4_0 + 动态量化 ONNX | LLM 4 / AudioEncoder 4 | 2.133 |
-| [Fun-ASR Nano](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/fun-asr-nano-2512-qq-q4km.tar.gz) | Q4_K_M + 量化 ONNX | LLM 4 / AudioEncoder 4 | 1.046 |
+| [Qwen3-ASR 0.6B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-0.6B-dynq-q40.tar.gz) | Q4_0 + INT8 动态量化 ONNX | LLM 4 / AudioEncoder 4 | 1.048 |
+| [Qwen3-ASR 1.7B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-1.7B-dynq-q40.tar.gz) | Q4_0 + INT8 动态量化 ONNX | LLM 4 / AudioEncoder 4 | 2.133 |
+| [Fun-ASR Nano](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/fun-asr-nano-2512-qq-q4km.tar.gz) | Q4_K_M + INT8 动态量化 ONNX | LLM 4 / AudioEncoder 4 | 1.046 |
 
 - Qwen3-ASR 转写使用两段中文音频，分别为 1.620 秒和 14.158 秒。
 - Fun-ASR Nano 转写使用中文（14.158 秒）、英语（7.176 秒）和日语（7.224 秒）音频。
