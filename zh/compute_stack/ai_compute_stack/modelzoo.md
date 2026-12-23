@@ -439,7 +439,7 @@ export GGML_SPACEMIT_WORKERS="$LLM_THREADS"
 
 ### ASR
 
-Qwen3-ASR 和 Fun-ASR Nano 的音频编码使用 SpacemiT EP。Gemma4 ASR 使用默认的 CPU EP。
+Qwen3-ASR 和 Fun-ASR Nano 的音频编码使用 SpacemiT EP。
 
 - K3
 
@@ -448,7 +448,7 @@ Qwen3-ASR 和 Fun-ASR Nano 的音频编码使用 SpacemiT EP。Gemma4 ASR 使用
 | [Qwen3-ASR 0.6B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-0.6B-dynq-q40.tar.gz) | Q4_0 + INT8 动态量化 ONNX | LLM 8 / AudioEncoder 4 | 0.145 |
 | [Qwen3-ASR 1.7B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/qwen3-asr-1.7B-dynq-q40.tar.gz) | Q4_0 + INT8 动态量化 ONNX | LLM 8 / AudioEncoder 4 | 0.311 |
 | [Fun-ASR Nano](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/fun-asr-nano-2512-qq-q4km.tar.gz) | Q4_K_M + INT8 动态量化 ONNX | LLM 4 / AudioEncoder 4 | 0.169 |
-| [Gemma4 ASR E2B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/gemma4-asr-E2B-q40.tar.gz) | Q4_0 + INT8 动态量化 ONNX | LLM 8 / ORT CPU（默认） | 0.359（转写）/ 0.303（翻译） |
+| [Gemma4 ASR E2B](https://archive.spacemit.com/spacemit-ai/model_zoo/asr/gemma4-asr-E2B-q40.tar.gz) | Q4_0 + INT8 动态量化 ONNX | LLM 8 / AudioEncoder 8 | 0.359（转写）/ 0.303（翻译） |
 
 - K1
 
