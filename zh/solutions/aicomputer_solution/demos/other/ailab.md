@@ -85,10 +85,10 @@ sudo apt install spacemit-ailab spacemit-ai-gateway
 
 ```bash
 # 检查 AI Gateway 服务
-systemctl status spacemit-ai-gateway
+systemctl status spacemit-ai-gateway --no-pager
 
 # 检查服务端口
-curl -s localhost:18790/healthz
+curl -fsS --max-time 5 http://127.0.0.1:18790/healthz
 ```
 
 ## 快速开始
@@ -174,7 +174,7 @@ curl -s localhost:18790/healthz
 ### 模型下载
 
 - 点击模型卡片上的"下载模型"按钮开始下载
-- 所有模型存储于 `~/.cache/models/`（按类别分目录）
+- 本地模型由服务管理。可先检查运行账户下的 `~/.cache/models/`，再以服务配置和模型管理页面显示的实际目录为准。
 
 ![模型下载进度](../../../static/ailab-10.png)
 
@@ -290,7 +290,7 @@ curl -s localhost:18790/healthz
 支持模型下载到当前设备：
 
 - 点击模型列的"下载"图标按钮开始下载
-- 所有模型存储于浏览器下载目录地址
+- 通过浏览器下载的文件可在浏览器的下载记录中定位。本地推理服务管理的模型请在模型管理页面核对，不能仅凭文件名判断缓存归属。
 
 ## 高级功能
 
@@ -316,15 +316,13 @@ curl -s localhost:18790/healthz
 ### 应用无法启动？
 
 ```bash
-# 检查 AI Gateway 服务状态
-systemctl status spacemit-ai-gateway
-
-# 重启服务
-sudo systemctl restart spacemit-ai-gateway
-
-# 检查端口占用
-netstat -tulpn | grep 18790
+systemctl status spacemit-ai-gateway --no-pager
+ss -ltn 'sport = :18790'
+journalctl -u spacemit-ai-gateway -n 50 --no-pager
+curl -fsS --max-time 5 http://127.0.0.1:18790/healthz
 ```
+
+若日志提示需要重启，先确认没有其他推理任务使用该服务，再执行 `sudo systemctl restart spacemit-ai-gateway`，随后重新检查健康端点。
 
 ### 模型下载失败？
 
@@ -358,11 +356,19 @@ journalctl -u spacemit-ai-gateway -f
 
 ### 如何卸载应用？
 
+先预览移除清单，确认不会影响仍需使用的组件。
+
 ```bash
-sudo apt remove spacemit-ailab spacemit-ai-gateway
-# 同时删除下载的模型（可选）
-rm -rf ~/.cache/models/
+apt-get -s remove spacemit-ailab
 ```
+
+确认清单后，只卸载 AI Lab。
+
+```bash
+sudo apt remove spacemit-ailab
+```
+
+其他应用可能仍依赖 AI Gateway，请单独确认后再决定是否移除。清理模型时，先核对文件来源与使用情况，备份需要保留的模型，再逐项清理。不要删除整个共享缓存目录。
 
 ## 支持的模型
 

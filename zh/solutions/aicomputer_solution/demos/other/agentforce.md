@@ -58,10 +58,11 @@ LLM 服务商（OpenAI / Anthropic / MiniMax 等）
 
 ### 方式一：apt 安装（推荐）
 
-在 Bianbu OS 上直接通过 apt 安装：
+在 Bianbu 上使用 APT 安装。更新索引后，确认 `apt-cache policy` 输出中有候选版本。若无候选版本，请先检查系统版本和已启用的软件源。
 
 ```bash
 sudo apt update
+apt-cache policy bianbu-agentforce
 sudo apt install bianbu-agentforce
 ```
 
@@ -81,22 +82,23 @@ git checkout hermesClaw
 
 #### 2. 安装依赖
 
+在项目根目录创建虚拟环境。若系统缺少 venv，请先安装 `python3-venv`。
+
 ```bash
-pip3 install -r requirements.txt
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
 #### 3. 启动服务
 
+开发调试时，先在本机启动后端。若已通过 APT 启动服务，请勿在同一端口重复启动。
+
 ```bash
-# 本地访问
-python3 server.py
-
-# 局域网访问
-HERMES_WEBUI_HOST=0.0.0.0 python3 server.py
-
-# 带访问密码
-HERMES_WEBUI_HOST=0.0.0.0 HERMES_WEBUI_PASSWORD=your-secret python3 server.py
+python server.py
 ```
+
+默认仅监听本机 8787 端口。若确需局域网访问，先停止当前进程，设置访问密码并限制访问范围，再按下文的环境变量说明启动。
 
 ## 首次使用：引导式安装向导
 
@@ -195,16 +197,16 @@ MINIMAX_CN_BASE_URL=https://api.minimaxi.com/v1
 
 以下步骤适用于运行 Bianbu LXQt 的 K3 Pico-ITX 开发板。
 
-### 第一步：安装 Agentforce
+### 第一步：确认安装
 
-请确认系统已启用与当前 Bianbu 版本匹配的公开软件源。可使用 `apt-cache policy bianbu-agentforce` 查看候选版本。若已完成安装，请直接进入第二步。
+首次使用请先完成本文“安装”中的 APT 安装步骤。已安装时，可直接检查后端状态。
 
 ```bash
-sudo apt update
-sudo apt install bianbu-agentforce
+systemctl status bianbu-agentforce.service --no-pager
+ss -ltn 'sport = :8881 or sport = :8787'
 ```
 
-安装完成后，按下一步打开管理页面。
+确认后端正在运行且前端代理端口 8881 已监听，再打开管理页面。若只有 8787 在监听，请先检查前端代理是否启动。
 
 ### 第二步：打开 Agentforce
 

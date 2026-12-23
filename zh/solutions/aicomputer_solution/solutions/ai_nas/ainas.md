@@ -117,6 +117,12 @@ sudo apt-get update
 sudo apt-get install -y spacemit-onnxruntime libopencv-dev python3-spacemit-ort python3-pillow python3-matplotlib python3-opencv
 ```
 
+在板端 Python 中，先导入 `spacemit_ort` 注册执行后端，再检查可用列表。若仅显示 CPU，请先核对 Python 环境和软件包版本。实际模型的执行情况还需检查会话和推理日志。
+
+```bash
+python3 -c 'import onnxruntime as ort; import spacemit_ort; print(ort.get_available_providers())'
+```
+
 ### AI 功能
 
 AI NAS可参考SpacemiT 平台的智算平台[AI SDK](https://www.spacemit.com/community/document/info?lang=zh&nodepath=ai/application_tools/ai-sdk.md)，实现以下AI功能。
@@ -304,17 +310,39 @@ mdadm --examine /dev/sdX
 
 NAS 存储性能测试建议按“块设备、文件系统、协议共享”三层拆开。块设备测试用于判断盘和控制器上限；文件系统测试用于验证 ext4/xfs/btrfs、RAID、缓存和挂载参数；SMB/NFS 测试用于验证最终用户体验。
 
-测试前准备：
+以下命令使用 Bash。按测试项目检查工具，在对应主机上按需安装。`fio` 用于文件 I/O，`smartmontools` 提供 `smartctl`，`mdadm` 用于软件 RAID，`iperf3` 和 `ethtool` 用于网络测试，`smbclient` 和 `nfs-common` 用于共享访问。iozone、vdbench 和 netperf 需另行确认当前架构的可用版本。
 
 ```bash
-# 查看设备、挂载点、文件系统和调度器
+command -v fio smartctl mdadm iperf3 ethtool smbclient mount.nfs
 lsblk -o NAME,TYPE,SIZE,MODEL,TRAN,MOUNTPOINT,FSTYPE
 df -hT
-cat /sys/block/<dev>/queue/scheduler
-
-# 确认测试目录有足够空间，建议测试文件大小大于内存容量的 2 倍
-mkdir -p /srv/pool1/test
 ```
+
+例如，仅做 fio 和 iperf3 测试时，可执行 `sudo apt install fio iperf3`。测试盘应独立于系统盘和业务数据。根据上面的设备列表输入整盘名称（如 `sdb`，不含 `/dev/`），再输入已挂载的测试卷路径（如 `/srv/pool1`）。
+
+```bash
+read -r -p '整盘名称：' dev
+read -r -p '测试卷挂载点：' pool
+lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS "/dev/${dev:?}"
+cat "/sys/block/$dev/queue/scheduler"
+findmnt --mountpoint "${pool:?}"
+df -hT "$pool"
+```
+
+核对设备、文件系统、挂载点和剩余空间后再继续。挂载失败或目标不符时停止。按每个作业的文件大小和并发数预留空间，例如 16 个 2 GiB 作业合计需要 32 GiB，另需为已有文件与报告留出空间。
+
+```bash
+unset test_dir
+if [ -b "/dev/${dev:?}" ] && [ ! "${pool:?}" -ef / ] &&
+   ! lsblk -nr -o MOUNTPOINTS "/dev/$dev" | grep -Fxq / &&
+   lsblk -nr -o MAJ:MIN "/dev/$dev" | grep -Fxq "$(findmnt -nr -o MAJ:MIN --mountpoint "$pool")" &&
+   mountpoint -q "$pool" && [ -w "$pool" ]; then
+  test_dir=$(mktemp -d -- "$pool/nas-test.XXXXXXXX") &&
+    printf '本次测试目录：%s\n' "$test_dir"
+fi
+```
+
+该示例适用于 lsblk 可识别的独立测试盘及其挂载卷。若未输出新目录，请停止测试并检查挂载点和写权限。下文在同一终端使用 `$test_dir`，不要重复使用已有数据目录。每次重新挂载或切换终端后，重新执行检查。
 
 记录项：
 
@@ -330,56 +358,54 @@ mkdir -p /srv/pool1/test
 文件系统顺序写：
 
 ```bash
-dd if=/dev/zero of=/srv/pool1/test/dd_write.bin bs=1M count=8192 \
+dd if=/dev/zero of="${test_dir:?}/dd_write.bin" bs=1M count=8192 \
   conv=fdatasync status=progress
 ```
 
-文件系统顺序读：
+文件系统顺序读（可能命中页缓存，不代表冷读性能）：
 
 ```bash
-sync
-echo 3 > /proc/sys/vm/drop_caches
-dd if=/srv/pool1/test/dd_write.bin of=/dev/null bs=4M status=progress
+dd if="${test_dir:?}/dd_write.bin" of=/dev/null bs=4M status=progress
 ```
 
 direct I/O 读写：
 
 ```bash
-dd if=/dev/zero of=/srv/pool1/test/dd_direct.bin bs=1M count=8192 \
+dd if=/dev/zero of="${test_dir:?}/dd_direct.bin" bs=1M count=8192 \
   oflag=direct status=progress
 
-dd if=/srv/pool1/test/dd_direct.bin of=/dev/null bs=4M \
+dd if="${test_dir:?}/dd_direct.bin" of=/dev/null bs=4M \
   iflag=direct status=progress
 ```
 
 块设备只读参考测试：
 
 ```bash
-dd if=/dev/nvme0n1 of=/dev/null bs=16M count=256 iflag=direct status=progress
+dd if="/dev/${dev:?}" of=/dev/null bs=16M count=256 iflag=direct status=progress
 ```
 
 注意：
 
 - 不要对有数据的块设备执行 `of=/dev/sdX` 写入测试，除非明确是可销毁测试盘。
-- 某些文件系统或设备对 `iflag=direct`/`oflag=direct` 支持不完整，失败时记录错误并改用 drop cache 后普通读。
-- 测试完成删除临时文件：`rm -f /srv/pool1/test/dd_*.bin`。
+- 某些文件系统或设备对 `iflag=direct`/`oflag=direct` 支持不完整，不支持时请记录限制并单独报告缓冲读写结果，不要清空整机页缓存。
+- 确认测试结束且无需保留数据后，仅清理本次创建的 `dd_write.bin` 和 `dd_direct.bin`。
 
 #### fio 综合 I/O 测试
 
-fio 是 NAS 开发中最推荐的通用 I/O 性能工具，适合顺序、随机、混合、延迟和长稳测试。
+以下示例使用异步引擎 `libaio`。先执行 `fio --enghelp` 确认支持该引擎。随机读作业首次执行时可能创建测试文件。
 
 顺序写：
 
 ```bash
-fio --name=seqwrite --directory=/srv/pool1/test --rw=write --bs=1M \
+fio --ioengine=libaio --name=seqwrite --filename=seq.bin --directory="${test_dir:?}" --rw=write --bs=1M \
   --size=8G --numjobs=1 --iodepth=16 --direct=1 --time_based=0 \
   --group_reporting --output-format=json --output=seqwrite.json
 ```
 
-顺序读：
+顺序读（先完成上一条顺序写，读取同一个 `seq.bin`）：
 
 ```bash
-fio --name=seqread --directory=/srv/pool1/test --rw=read --bs=1M \
+fio --ioengine=libaio --name=seqread --filename=seq.bin --readonly --allow_file_create=0 --directory="${test_dir:?}" --rw=read --bs=1M \
   --size=8G --numjobs=1 --iodepth=16 --direct=1 \
   --group_reporting --output-format=json --output=seqread.json
 ```
@@ -387,7 +413,7 @@ fio --name=seqread --directory=/srv/pool1/test --rw=read --bs=1M \
 4K 随机读：
 
 ```bash
-fio --name=randread --directory=/srv/pool1/test --rw=randread --bs=4k \
+fio --ioengine=libaio --name=randread --directory="${test_dir:?}" --rw=randread --bs=4k \
   --size=4G --numjobs=4 --iodepth=32 --direct=1 --runtime=300 \
   --time_based --group_reporting --output-format=json \
   --output=randread.json
@@ -396,7 +422,7 @@ fio --name=randread --directory=/srv/pool1/test --rw=randread --bs=4k \
 4K 随机写：
 
 ```bash
-fio --name=randwrite --directory=/srv/pool1/test --rw=randwrite --bs=4k \
+fio --ioengine=libaio --name=randwrite --directory="${test_dir:?}" --rw=randwrite --bs=4k \
   --size=4G --numjobs=4 --iodepth=32 --direct=1 --runtime=300 \
   --time_based --group_reporting --output-format=json \
   --output=randwrite.json
@@ -405,7 +431,7 @@ fio --name=randwrite --directory=/srv/pool1/test --rw=randwrite --bs=4k \
 4K 随机混合读写：
 
 ```bash
-fio --name=randrw --directory=/srv/pool1/test --rw=randrw --rwmixread=70 \
+fio --ioengine=libaio --name=randrw --directory="${test_dir:?}" --rw=randrw --rwmixread=70 \
   --bs=4k --size=4G --numjobs=4 --iodepth=32 --direct=1 \
   --runtime=300 --time_based --group_reporting --output-format=json \
   --output=randrw.json
@@ -414,7 +440,7 @@ fio --name=randrw --directory=/srv/pool1/test --rw=randrw --rwmixread=70 \
 多文件多客户端模拟：
 
 ```bash
-fio --name=multiuser --directory=/srv/pool1/test --rw=randrw --rwmixread=80 \
+fio --ioengine=libaio --name=multiuser --directory="${test_dir:?}" --rw=randrw --rwmixread=80 \
   --bs=64k --size=2G --numjobs=16 --iodepth=8 --direct=1 \
   --runtime=600 --time_based --group_reporting \
   --output-format=json --output=multiuser.json
@@ -423,7 +449,7 @@ fio --name=multiuser --directory=/srv/pool1/test --rw=randrw --rwmixread=80 \
 延迟优先测试：
 
 ```bash
-fio --name=latency --directory=/srv/pool1/test --rw=randread --bs=4k \
+fio --ioengine=libaio --name=latency --directory="${test_dir:?}" --rw=randread --bs=4k \
   --size=4G --numjobs=1 --iodepth=1 --direct=1 --runtime=300 \
   --time_based --group_reporting --output-format=json \
   --output=latency.json
@@ -433,7 +459,7 @@ fio --name=latency --directory=/srv/pool1/test --rw=randread --bs=4k \
 
 ```bash
 # 只读测试可直接使用块设备
-fio --name=devread --filename=/dev/nvme0n1 --rw=read --bs=1M \
+fio --ioengine=libaio --name=devread --filename="/dev/${dev:?}" --rw=read --bs=1M \
   --iodepth=32 --direct=1 --runtime=120 --time_based \
   --group_reporting --readonly --output-format=json --output=devread.json
 ```
@@ -441,7 +467,7 @@ fio --name=devread --filename=/dev/nvme0n1 --rw=read --bs=1M \
 注意：
 
 - 对块设备做写入测试会破坏数据，必须只用于空盘或专用测试盘。
-- `--size` 应大于内存，避免结果被 page cache 放大。
+- 示例使用直接 I/O。测试缓冲 I/O 时，请注明数据集大小和缓存状态。
 - 建议保留 JSON 输出，后续可自动提取 `bw_bytes`、`iops`、`lat_ns.percentile`。
 
 #### iozone 文件系统测试
@@ -452,24 +478,24 @@ iozone 适合做文件系统矩阵测试，覆盖 write/rewrite/read/reread/rand
 
 ```bash
 iozone -a -i 0 -i 1 -i 2 -s 8G -r 4k -r 64k -r 1M \
-  -f /srv/pool1/test/iozone.test \
-  -Rb /srv/pool1/test/iozone_result.xls
+  -f "${test_dir:?}/iozone.test" \
+  -Rb "${test_dir:?}/iozone_result.xls"
 ```
 
 direct I/O 模式：
 
 ```bash
 iozone -a -I -i 0 -i 1 -i 2 -s 8G -r 4k -r 64k -r 1M \
-  -f /srv/pool1/test/iozone_direct.test \
-  -Rb /srv/pool1/test/iozone_direct_result.xls
+  -f "${test_dir:?}/iozone_direct.test" \
+  -Rb "${test_dir:?}/iozone_direct_result.xls"
 ```
 
 多线程吞吐：
 
 ```bash
 iozone -t 8 -i 0 -i 1 -i 2 -s 2G -r 1M \
-  -F /srv/pool1/test/ioz1 /srv/pool1/test/ioz2 /srv/pool1/test/ioz3 /srv/pool1/test/ioz4 \
-     /srv/pool1/test/ioz5 /srv/pool1/test/ioz6 /srv/pool1/test/ioz7 /srv/pool1/test/ioz8
+  -F "${test_dir:?}/ioz1" "${test_dir:?}/ioz2" "${test_dir:?}/ioz3" "${test_dir:?}/ioz4" \
+     "${test_dir:?}/ioz5" "${test_dir:?}/ioz6" "${test_dir:?}/ioz7" "${test_dir:?}/ioz8"
 ```
 
 关注指标：
@@ -481,6 +507,8 @@ iozone -t 8 -i 0 -i 1 -i 2 -s 2G -r 1M \
 #### vdbench 企业级压力测试
 
 vdbench 适合做长时间、可重复、可描述的存储压力测试，常用于 RAID、文件系统、NAS 协议和多工作负载混合测试。
+
+以下为配置文件模板。将 `/dev/nvme0n1` 替换为已确认的测试盘，将 `/srv/pool1/test` 替换为上一步输出的独占目录绝对路径。配置文件不会自动读取 Shell 变量。
 
 块设备只读配置 `vdbench_block_read.conf`：
 
@@ -510,7 +538,7 @@ rd=rd1,fwd=(fwd1 fwd2),fwdrate=max,elapsed=1800,interval=5
 执行：
 
 ```bash
-vdbench -f vdbench_fs_mix.conf -o /srv/pool1/test/vdbench_out
+vdbench -f vdbench_fs_mix.conf -o "${test_dir:?}/vdbench_out"
 ```
 
 注意：
@@ -525,10 +553,18 @@ NAS 网络测试建议覆盖 TCP 吞吐、UDP 丢包/抖动、请求响应延迟
 
 ```bash
 ip -br addr
-ip -s link show <iface>
-ethtool <iface>
-ethtool -k <iface>
+read -r -p '测试网卡名（如 end0）：' iface
+ip -s link show "${iface:?}"
+ethtool "$iface"
+ethtool -k "$iface"
 ss -tulpn
+```
+
+以下网络和共享测试分别在 NAS 与客户端执行。在每个 Linux 客户端终端先输入 NAS 的实际 IPv4 地址，并用 `ip route get` 确认出口网卡。
+
+```bash
+read -r -p 'NAS IPv4 地址：' NAS_IP
+ip route get "${NAS_IP:?}"
 ```
 
 #### iperf3 测试方法
@@ -544,64 +580,64 @@ iperf3 -s
 客户端上行：
 
 ```bash
-iperf3 -c <NAS_IP> -t 60 -P 4 -J > iperf_upload.json
+iperf3 -c "${NAS_IP:?}" -t 60 -P 4 -J > iperf_upload.json
 ```
 
 客户端下行，即 NAS 到客户端：
 
 ```bash
-iperf3 -c <NAS_IP> -t 60 -P 4 -R -J > iperf_download.json
+iperf3 -c "${NAS_IP:?}" -t 60 -P 4 -R -J > iperf_download.json
 ```
 
 双向同时收发：
 
 ```bash
-iperf3 -c <NAS_IP> -t 60 -P 4 --bidir -J > iperf_bidir.json
+iperf3 -c "${NAS_IP:?}" -t 60 -P 4 --bidir -J > iperf_bidir.json
 ```
 
 单连接 TCP 基线：
 
 ```bash
-iperf3 -c <NAS_IP> -t 60 -P 1 -J > iperf_tcp_p1.json
+iperf3 -c "${NAS_IP:?}" -t 60 -P 1 -J > iperf_tcp_p1.json
 ```
 
 多连接 TCP：
 
 ```bash
-iperf3 -c <NAS_IP> -t 60 -P 8 -J > iperf_tcp_p8.json
+iperf3 -c "${NAS_IP:?}" -t 60 -P 8 -J > iperf_tcp_p8.json
 ```
 
 UDP 抖动/丢包：
 
 ```bash
-iperf3 -c <NAS_IP> -u -b 900M -t 60 -J > iperf_udp.json
+iperf3 -c "${NAS_IP:?}" -u -b 900M -t 60 -J > iperf_udp.json
 ```
 
 UDP 阶梯压测：
 
 ```bash
 for rate in 100M 300M 600M 900M; do
-  iperf3 -c <NAS_IP> -u -b $rate -t 60 -J > iperf_udp_${rate}.json
+  iperf3 -c "${NAS_IP:?}" -u -b $rate -t 60 -J > iperf_udp_${rate}.json
 done
 ```
 
 长时间稳定性：
 
 ```bash
-iperf3 -c <NAS_IP> -t 3600 -P 4 -J > iperf_1h.json
+iperf3 -c "${NAS_IP:?}" -t 3600 -P 4 -J > iperf_1h.json
 ```
 
 MTU/Jumbo Frame 对比：
 
 ```bash
-ip link set <iface> mtu 1500
-iperf3 -c <NAS_IP> -t 60 -P 4 -J > iperf_mtu1500.json
-
-ip link set <iface> mtu 9000
-iperf3 -c <NAS_IP> -t 60 -P 4 -J > iperf_mtu9000.json
+iperf3 -c "${NAS_IP:?}" -t 60 -P 4 -J > iperf_mtu1500.json
 ```
 
-注意：MTU 必须 NAS、客户端、交换机全链路一致，否则容易出现丢包或性能下降。
+仅在独立测试网络中进行。先确认 NAS、客户端及交换机均使用 MTU 1500，再运行上面的基线测试。记录原配置，通过本地控制台将全链路调整到 MTU 9000 后，再执行下列测试。不要通过正在使用的 SSH 管理链路修改 MTU。测试结束后恢复原设置并验证连通性。
+
+```bash
+iperf3 -c "${NAS_IP:?}" -t 60 -P 4 -J > iperf_mtu9000.json
+```
 
 #### netperf 测试方法
 
@@ -616,33 +652,33 @@ netserver -D -p 12865
 TCP 上行，即客户端到 NAS：
 
 ```bash
-netperf -H <NAS_IP> -p 12865 -l 60 -t TCP_STREAM -- -m 64K
+netperf -H "${NAS_IP:?}" -p 12865 -l 60 -t TCP_STREAM -- -m 64K
 ```
 
 TCP 下行，即 NAS 到客户端：
 
 ```bash
-netperf -H <NAS_IP> -p 12865 -l 60 -t TCP_MAERTS -- -m 64K
+netperf -H "${NAS_IP:?}" -p 12865 -l 60 -t TCP_MAERTS -- -m 64K
 ```
 
 TCP 请求响应延迟：
 
 ```bash
-netperf -H <NAS_IP> -p 12865 -l 60 -t TCP_RR -- -r 1,1
-netperf -H <NAS_IP> -p 12865 -l 60 -t TCP_RR -- -r 64K,64K
+netperf -H "${NAS_IP:?}" -p 12865 -l 60 -t TCP_RR -- -r 1,1
+netperf -H "${NAS_IP:?}" -p 12865 -l 60 -t TCP_RR -- -r 64K,64K
 ```
 
 UDP 吞吐：
 
 ```bash
-netperf -H <NAS_IP> -p 12865 -l 60 -t UDP_STREAM -- -m 1472
+netperf -H "${NAS_IP:?}" -p 12865 -l 60 -t UDP_STREAM -- -m 1472
 ```
 
 多进程并发：
 
 ```bash
 for i in 1 2 3 4 5 6 7 8; do
-  netperf -H <NAS_IP> -p 12865 -l 60 -t TCP_STREAM -- -m 64K > netperf_$i.log &
+  netperf -H "${NAS_IP:?}" -p 12865 -l 60 -t TCP_STREAM -- -m 64K > netperf_$i.log &
 done
 wait
 ```
@@ -657,13 +693,13 @@ wait
 
 | 测试目标 | 工具 | 推荐命令 |
 |---|---|---|
-| 单连接 TCP 基线 | iperf3 | `iperf3 -c <NAS_IP> -t 60 -P 1 -J` |
-| 多连接吞吐 | iperf3 | `iperf3 -c <NAS_IP> -t 60 -P 4/8 -J` |
-| 下行吞吐 | iperf3 | `iperf3 -c <NAS_IP> -R -P 4 -J` |
-| 双向吞吐 | iperf3 | `iperf3 -c <NAS_IP> --bidir -P 4 -J` |
-| UDP 丢包/抖动 | iperf3 | `iperf3 -u -b <rate> -J` |
-| 小包请求响应 | netperf | `netperf -t TCP_RR -- -r 1,1` |
-| NAS 发包能力 | netperf | `netperf -t TCP_MAERTS` |
+| 单连接 TCP 基线 | iperf3 | `iperf3 -c "${NAS_IP:?}" -t 60 -P 1 -J` |
+| 多连接吞吐 | iperf3 | `iperf3 -c "${NAS_IP:?}" -t 60 -P 4 -J` |
+| 下行吞吐 | iperf3 | `iperf3 -c "${NAS_IP:?}" -R -P 4 -J` |
+| 双向吞吐 | iperf3 | `iperf3 -c "${NAS_IP:?}" --bidir -P 4 -J` |
+| UDP 丢包/抖动 | iperf3 | `iperf3 -c "${NAS_IP:?}" -u -b 900M -J` |
+| 小包请求响应 | netperf | `netperf -H "${NAS_IP:?}" -t TCP_RR -- -r 1,1` |
+| NAS 发包能力 | netperf | `netperf -H "${NAS_IP:?}" -t TCP_MAERTS` |
 | 长稳 | iperf3/netperf | `-t 3600` 或 `-l 3600` |
 
 验收建议：
@@ -675,26 +711,42 @@ wait
 
 ### SMB/NFS 协议测试
 
-SMB：
+**SMB（Linux 客户端）**：使用已授权的测试账户和独立测试共享。下例假设共享名为 `public`。按提示输入密码，在交互界面中执行 `ls` 查看文件，执行 `quit` 退出。
 
 ```bash
-smbclient -L //<NAS_IP> -U admin
-smbclient //<NAS_IP>/public -U admin -c "put test.bin; get test.bin out.bin"
+read -r -p 'SMB 用户名：' smb_user
+smbclient -L "//${NAS_IP:?}" -U "${smb_user:?}"
+smbclient "//$NAS_IP/public" -U "$smb_user"
 ```
 
-Windows 客户端：
+如需验证读写，在空的测试共享中使用 `put` 上传测试文件，再用 `get` 下载到不同的本地文件名，对比两份文件。避免覆盖已有文件。
+
+**SMB（Windows PowerShell）**：确认 Z 盘未使用，按提示输入账户和密码。
 
 ```powershell
-net use Z: \\<NAS_IP>\public /user:admin <password>
-robocopy C:\test Z:\test /E /MT:8
+$NasIP = Read-Host 'NAS IPv4 地址'
+$SmbUser = Read-Host 'SMB 用户名'
+net use Z: "\\$NasIP\public" * "/user:$SmbUser"
 ```
 
-NFS：
+确认映射成功后，可使用 `robocopy C:\test Z:\test /E /MT:8` 将本地测试目录复制到空的测试目录。完成后执行 `net use Z: /delete` 断开本次映射。
+
+**NFS（Linux 客户端）**：按实际配置替换导出路径。挂载失败时不要继续写入。确认测试共享至少有 4 GiB 可用空间，并检查当前账户的写权限。
 
 ```bash
-sudo mount -t nfs4 <NAS_IP>:/public /mnt/nas
-dd if=/dev/zero of=/mnt/nas/test.bin bs=1M count=4096 conv=fdatasync
+nfs_dir=$(mktemp -d) &&
+  sudo mount -t nfs4 "${NAS_IP:?}:/public" "$nfs_dir" &&
+  findmnt --mountpoint "$nfs_dir" && df -hT "$nfs_dir"
 ```
+
+```bash
+if mountpoint -q "${nfs_dir:?}" && [ -w "$nfs_dir" ]; then
+  nfs_file=$(mktemp "$nfs_dir/nas-write.XXXXXXXX") &&
+    dd if=/dev/zero of="$nfs_file" bs=1M count=4096 conv=fdatasync
+fi
+```
+
+记录结果后，核对并清理本次创建的测试文件。离开挂载目录后执行 `sudo umount "$nfs_dir"`，再用 `rmdir "$nfs_dir"` 删除空挂载点。
 
 测试点：
 
@@ -732,17 +784,15 @@ AI SDK下载
 git clone --recurse-submodules https://github.com/spacemit-com/ai-sdk.git
 ```
 
-构建工程
+核对 `ai-sdk/vision/examples/CMakeLists.txt`。若尚未注册该示例，在对应位置添加下列 CMake 语句，已有时不要重复添加。
 
-vision/examples/CMakeLists.txt
-
-```bash
+```cmake
 add_model_example(inswapper inswapper)
 ```
 
 inswapper目录结构：
 
-```bash
+```text
 vision/examples/inswapper/
 ├── README.md
 ├── config/
@@ -756,7 +806,7 @@ vision/examples/inswapper/
     └── xslim_quantize.py
 ```
 
-下载模型
+从克隆仓库的父目录进入项目并下载模型。下文的量化、构建和验证均在 `ai-sdk` 根目录执行。
 
 ```bash
 cd ai-sdk
@@ -767,7 +817,7 @@ bash vision/examples/inswapper/scripts/download_models.sh
 
 vision/examples/inswapper/config/inswapper.yaml
 
-```bash
+```yaml
 det_model_path: ~/.cache/models/vision/inswapper/buffalo_l/det_10g.onnx
 rec_model_path: ~/.cache/models/vision/inswapper/buffalo_l/w600k_r50.onnx
 swap_model_path: ~/.cache/models/vision/inswapper/inswapper_128.onnx
@@ -808,7 +858,7 @@ python3 -m xslim -c models/inswapper/xslim_quant/w600k_r50.xslim.int8.json
 
 XSlim + SpacemiT EP 配置
 
-```bash
+```yaml
 # InsightFace INSwapper demo with XSlim INT8 detector/recognizer and SpaceMIT EP.
 det_model_path: ~/.cache/models/vision/inswapper/xslim_quant/det_10g.xslim.int8.onnx
 rec_model_path: ~/.cache/models/vision/inswapper/xslim_quant/w600k_r50.xslim.int8.onnx
@@ -833,7 +883,6 @@ default_params:
 构建
 
 ```bash
-cd ai-sdk
 ./build/build.sh package vision
 ```
 
@@ -842,7 +891,7 @@ CPU FP32验证
 ```bash
 source build/envsetup.sh
 inswapper vision/examples/inswapper/config/inswapper.yaml \
-  --output /home/bianbu/codex/ai-sdk/inswapper_result.jpg
+  --output ./inswapper_result.jpg
 ```
 
 XSlim INT8 + SpacemiT EP 验证
@@ -850,7 +899,7 @@ XSlim INT8 + SpacemiT EP 验证
 ```bash
 source build/envsetup.sh
 inswapper vision/examples/inswapper/config/inswapper_xslim_int8_spacemit.yaml \
-  --output /home/bianbu/codex/ai-sdk/inswapper_result_xslim_spacemit.jpg
+  --output ./inswapper_result_xslim_spacemit.jpg
 ```
 
 ## 第三方应用移植
@@ -859,64 +908,62 @@ inswapper vision/examples/inswapper/config/inswapper_xslim_int8_spacemit.yaml \
 
 Jellyfin 是开源媒体服务器，支持多用户从不同设备访问电影、音乐、图书和照片。下文以 Jellyfin v10.11.11 为例，介绍在 Bianbu 4.0 上移植 RISC-V 版本的流程。
 
-下载dotnet riscv64预编译包
+以下为移植准备和部署检查示例。SkiaSharp 原生库的编译、前端构建、服务端发布及 systemd 单元创建取决于目标镜像。仅克隆仓库不能生成可运行服务。
+
+创建独立工作目录，并从发布方下载目标架构的 .NET SDK。解压前请核实发行来源、架构和发布方提供的校验值。
 
 ```bash
+workdir=$(mktemp -d "$HOME/jellyfin-build.XXXXXXXX") && cd "$workdir"
 wget https://github.com/dkurt/dotnet_riscv/releases/download/v9.0.100/dotnet-sdk-9.0.100-linux-riscv64-gcc-ubuntu-24.04.tar.gz
 ```
 
-安装dotnet
+确认压缩包无误后，解压到用户可写的工作目录。
 
 ```bash
-sudo mkdir -p /usr/local/dotnet
-tar -zxvf dotnet-sdk-9.0.100-linux-riscv64-gcc-ubuntu-24.04.tar.gz -C /usr/local/dotnet
+mkdir -p "${workdir:?}/dotnet" &&
+  tar -xzf dotnet-sdk-9.0.100-linux-riscv64-gcc-ubuntu-24.04.tar.gz -C "$workdir/dotnet"
+export DOTNET_ROOT="$workdir/dotnet"
+export PATH="$DOTNET_ROOT:$PATH"
+dotnet --info
 ```
 
-移植 SkiaSharp
+准备 SkiaSharp。在子 Shell 中切换到 Skia 目录，以免改变后续命令的工作目录。
 
 ```bash
 git clone --depth 1 -b v3.116.1 https://github.com/mono/SkiaSharp.git
-cd SkiaSharp
-git submodule update --init --recursive
-
-cd externals/skia
-python3 tools/git-sync-deps
+git -C SkiaSharp submodule update --init --recursive
+(cd SkiaSharp/externals/skia && python3 tools/git-sync-deps)
 ```
 
-[编译参考文档](https://github.com/mono/SkiaSharp/blob/main/documentation/dev/building-linux.md)
+[SkiaSharp 编译参考](https://github.com/mono/SkiaSharp/blob/main/documentation/dev/building-linux.md)
 
-
-移植 Jellyfin Web 前端
+在同一工作目录分别克隆指定版本的前端和服务端。
 
 ```bash
-git clone https://github.com/jellyfin/jellyfin-web.git
-git checkout tags/v10.11.11
+git clone --branch v10.11.11 --depth 1 https://github.com/jellyfin/jellyfin-web.git
+git clone --branch v10.11.11 --depth 1 https://github.com/jellyfin/jellyfin.git
+git -C jellyfin-web describe --tags --exact-match
+git -C jellyfin describe --tags --exact-match
 ```
 
-移植 Jellyfin 服务端
+按对应版本的构建说明生成 Web 静态文件和服务端发布产物。部署前核对 Web 目录中的 `index.html`、程序目录中的 `jellyfin.dll`、RISC-V 原生库和 .NET 运行时。先备份现有部署，使用独立的版本目录验证新产物，保留原目录以便回滚。Docker 部署直接参照下节准备构建上下文。
+
+对于原生部署，请先安装并检查 `jellyfin.service`，确认启动命令、服务账户及程序目录指向已验证的产物。仅在单元已配置且可用时启动。
 
 ```bash
-git clone https://github.com/jellyfin/jellyfin.git
-git checkout tags/v10.11.11
+systemctl cat jellyfin.service
 ```
 
-部署
-
 ```bash
-rsync -a --delete /tmp/jellyfin-publish/ /opt/jellyfin/bin/
-```
-
-启动 Jellyfin 服务端
-
-```bash
-sudo systemctl start jellyfin
+sudo systemctl start jellyfin.service
+systemctl status jellyfin.service --no-pager
 ```
 
 构建 Docker 镜像
 
 目录结构
 
-```bash
+```text
 /opt/jellyfin/docker/
 ├── Dockerfile
 ├── .dockerignore
@@ -927,7 +974,7 @@ sudo systemctl start jellyfin
 
 Dockerfile
 
-```bash
+```dockerfile
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive

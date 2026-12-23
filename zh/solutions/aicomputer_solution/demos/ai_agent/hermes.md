@@ -51,13 +51,13 @@ sudo apt install hermes-agent
 
 - Python 3.11+（uv 会自动下载）
 - `libffi8`（运行库，系统自带）
-- `libffi-dev` 头文件（需手动提取，见下文）
+- `libffi-dev` 头文件（见第 3 步）
 
 #### 1. 下载源码
 
 ```bash
-git clone https://github.com/NousResearch/hermes-agent.git
-cd hermes-agent
+git clone https://github.com/NousResearch/hermes-agent.git "$HOME/hermes-agent"
+cd "$HOME/hermes-agent"
 ```
 
 #### 2. 安装 uv
@@ -67,28 +67,33 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 source ~/.bashrc
 ```
 
-#### 3. 提取 libffi-dev 头文件
+#### 3. 准备 libffi 开发文件
 
-riscv64 上编译 `cffi` / `cryptography` 需要 `ffi.h`，系统只有运行库没有头文件。使用 `apt-get download` 下载 `.deb` 包（不安装、不需要 sudo），再用 `dpkg-deb -x` 解压提取头文件：
+先检查 `dpkg-query -W libffi-dev`。若尚未安装且有管理员权限，执行以下命令。
 
 ```bash
-apt-get download libffi-dev
-mkdir -p /tmp/libffi-dev
-dpkg-deb -x libffi-dev_*.deb /tmp/libffi-dev
+sudo apt install libffi-dev
 ```
 
-> `/tmp/libffi-dev` 重启后会消失，重新安装依赖时需重新执行此步骤。已安装的 venv 不受影响。
+如果没有管理员权限，可在用户目录中解包。以下命令在子 Shell 中执行目录切换，完成后仍位于项目目录。请确认已安装系统运行库 `libffi8`。
+
+```bash
+ffi_dir=$(mktemp -d) && (
+  cd "$ffi_dir" && apt-get download libffi-dev &&
+  dpkg-deb -x libffi-dev_*.deb .
+)
+export CPATH="$ffi_dir/usr/include/riscv64-linux-gnu${CPATH:+:$CPATH}"
+export LIBRARY_PATH="$ffi_dir/usr/lib/riscv64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
+export PKG_CONFIG_PATH="$ffi_dir/usr/lib/riscv64-linux-gnu/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+```
+
+检查解包命令是否成功。临时目录或环境变量失效后，重新编译依赖前需再次执行上述步骤。
 
 #### 4. 创建虚拟环境并安装依赖
 
+继续在第 1 步的源码根目录执行。如果重新打开了终端，先执行 `cd "$HOME/hermes-agent"`。
+
 ```bash
-cd hermes-agent
-
-export PKG_CONFIG_PATH="/tmp/libffi-dev/usr/lib/riscv64-linux-gnu/pkgconfig:$PKG_CONFIG_PATH"
-export C_INCLUDE_PATH="/tmp/libffi-dev/usr/include/riscv64-linux-gnu:$C_INCLUDE_PATH"
-export CPATH="/tmp/libffi-dev/usr/include/riscv64-linux-gnu:$CPATH"
-export LIBRARY_PATH="/tmp/libffi-dev/usr/lib/riscv64-linux-gnu:$LIBRARY_PATH"
-
 uv venv venv --python 3.11
 source venv/bin/activate
 
@@ -111,7 +116,7 @@ MINIMAX_CN_BASE_URL=https://api.minimaxi.com/v1
 源码安装方式也可直接编辑项目目录下的 `.env`：
 
 ```bash
-cp .env.example .env
+test -e .env || cp .env.example .env
 ```
 
 ### 2. 配置模型
@@ -146,9 +151,9 @@ hermes
 **源码安装方式**，每次新开终端需先激活虚拟环境：
 
 ```bash
-cd hermes-agent
+cd "$HOME/hermes-agent"
 source venv/bin/activate
-./hermes
+hermes
 ```
 
 ## 支持的 LLM Provider
@@ -175,22 +180,21 @@ source venv/bin/activate
 | 本地 STT（语音转文字）      | 同上                                                             |
 | `messaging` Discord 加密    | `pynacl` 依赖 `cffi` 编译，安装时因 libffi 头文件问题跳过       |
 
-### Messaging 功能（可选）
+## Messaging 功能（可选）
 
 `messaging` 功能可将 Hermes Agent 接入即时通讯平台（Telegram、Discord、Slack、WhatsApp、Signal、Matrix），配置好对应平台的 bot token 后，即可在这些 app 里直接与 agent 对话。
 
-如需在源码安装中启用，在设置好 libffi 环境变量后单独安装：
+在源码安装环境中启用时，先按第 3 步准备 libffi 开发文件，再执行以下命令。
 
 ```bash
-export PKG_CONFIG_PATH="/tmp/libffi-dev/usr/lib/riscv64-linux-gnu/pkgconfig:$PKG_CONFIG_PATH"
-export LIBRARY_PATH="/tmp/libffi-dev/usr/lib/riscv64-linux-gnu:$LIBRARY_PATH"
-export CPATH="/tmp/libffi-dev/usr/include/riscv64-linux-gnu:$CPATH"
+cd "$HOME/hermes-agent"
 source venv/bin/activate
+
 uv pip install -e ".[messaging]"
 ```
 
 启动 messaging gateway：
 
 ```bash
-./hermes gateway
+hermes gateway
 ```

@@ -31,63 +31,76 @@ sidebar_position: 1
 
 ## 1. 安装
 
-### 1.1. 安装 npm
+### 1.1. 准备 Node.js 和 npm
 
-```shell
-sudo apt install npm
-```
+按开发板型号选择一种方式。在同一个 Bash 终端中完成环境准备和安装。
 
-### 1.2. 安装 Claude Code
+**K3**：使用 Bianbu 软件源安装 Node.js 和 npm。
 
 ```bash
-sudo npm i -g @anthropic-ai/claude-code@2.1.112
+sudo apt update
+sudo apt install nodejs npm
 ```
 
-如果网络受限，可以尝试加入镜像源
-
-```bash
-sudo npm i --registry=https://registry.npmmirror.com -g @anthropic-ai/claude-code@2.1.112
-```
-
-**注意：目前支持最高版本是2.1.112，不要安装高于这个的版本**
-
-验证安装:
-
-```bash
-claude --version
-```
-
-输出版本号表示安装成功：
-![Claude Code 版本信息](../../../static/claude-version.png)
-
-**K1 用户**需安装 nvm，并使用以下命令切换到 Node.js 22。
+**K1**：先安装并加载 nvm，再切换到适配 K1 的 Node.js 22。已安装 nvm 时，跳过第一条命令。
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
-source ~/.bashrc
+. "$HOME/.nvm/nvm.sh"
 NVM_NODEJS_ORG_MIRROR=https://archive.spacemit.com/nodejs/k1 nvm install 22
 nvm use 22
 ```
 
-## 2. 配置
-
-### 2.1. 设置环境变量
-
-将以下示例中的服务地址和认证令牌替换为服务商提供的值，再将环境变量写入 `~/.bashrc`。
+安装前检查版本和路径。使用 nvm 时，确认 `node` 和 `npm` 均来自当前选定的版本。
 
 ```bash
-cat >> ~/.bashrc << 'EOF'
-export ANTHROPIC_BASE_URL="供应商URL"
-export ANTHROPIC_AUTH_TOKEN="生成的API_KEY"
-EOF
-source ~/.bashrc
+node --version
+npm --version
+command -v node npm
 ```
 
-### 2.2. 配置 API Key 自动批准
+### 1.2. 安装 Claude Code
+
+本例固定使用 `2.1.112`。在用户目录安装，避免修改系统级 npm 目录。
 
 ```bash
-(cat ~/.claude.json 2>/dev/null || echo 'null') | jq --arg key "${ANTHROPIC_API_KEY: -20}" '(. // {}) | .customApiKeyResponses.approved |= ([.[]?, $key] | unique)' > ~/.claude.json.tmp && mv ~/.claude.json.tmp ~/.claude.json
+npm install --global --prefix "$HOME/.local" @anthropic-ai/claude-code@2.1.112
+export PATH="$HOME/.local/bin:$PATH"
+claude --version
 ```
+
+如果默认源不可访问，可在安装命令末尾追加 `--registry=https://registry.npmmirror.com` 后重试。新终端中若找不到 `claude`，请先确认 Node.js 环境，再执行上面的 `export PATH`。版本输出应包含 `2.1.112`。
+
+![Claude Code 版本信息](../../../static/claude-version.png)
+
+## 2. 配置云端服务
+
+使用支持 Anthropic Messages API 的服务时，按服务商说明填写地址并选择认证方式。以下命令仅在当前 Bash 会话中生效，不会改写启动文件或 Claude Code 的授权记录。仅使用端侧模型时，跳到第 5 节。
+
+```bash
+read -r -p '服务地址（含 https://）：' ANTHROPIC_BASE_URL
+export ANTHROPIC_BASE_URL
+```
+
+**使用 API Key 的服务**：
+
+```bash
+unset ANTHROPIC_AUTH_TOKEN
+read -r -s -p 'API Key：' ANTHROPIC_API_KEY
+echo
+export ANTHROPIC_API_KEY
+```
+
+**使用 Bearer 令牌的服务**：仅在服务商要求此方式时执行下列命令，跳过上面的 API Key 步骤。
+
+```bash
+unset ANTHROPIC_API_KEY
+read -r -s -p '访问令牌：' ANTHROPIC_AUTH_TOKEN
+echo
+export ANTHROPIC_AUTH_TOKEN
+```
+
+确认服务地址和认证方式匹配后，在当前终端启动 Claude Code。首次运行时按界面提示确认授权。使用结束后，可执行 `unset ANTHROPIC_BASE_URL ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN` 清除当前会话的配置。
 
 ## 3. 使用
 
@@ -140,36 +153,41 @@ claude
 
 ## 5. 可选：连接端侧模型服务
 
-### 5.1. 设置环境变量
+### 5.1. 启动本地服务
+
+在开发板的终端 A 中确认已安装 `llama.cpp-tools-spacemit`，并准备好支持当前上下文长度的 GGUF 模型。进入模型目录，按实际文件名调整 `MODEL`。先用 `ss` 确认 8080 端口没有监听进程，如有占用，请更换两个终端中使用的端口。
 
 ```bash
-cat >> ~/.bashrc << 'EOF'
-export ANTHROPIC_BASE_URL="http://localhost:8080"
-export ANTHROPIC_AUTH_TOKEN="llama"
-EOF
-source ~/.bashrc
+command -v llama-server
+ss -ltn 'sport = :8080'
 ```
-
-### 5.2. 配置 API Key 自动批准
 
 ```bash
-(cat ~/.claude.json 2>/dev/null || echo 'null') | jq --arg key "${ANTHROPIC_API_KEY: -20}" '(. // {}) | .customApiKeyResponses.approved |= ([.[]?, $key] | unique)' > ~/.claude.json.tmp && mv ~/.claude.json.tmp ~/.claude.json
+MODEL=Qwen2.5-0.5B-Instruct-Q4_0.gguf
+test -r "$MODEL" && llama-server -m "$MODEL" --alias qwen2.5:0.5b \
+  -t 8 --host 127.0.0.1 --port 8080 --ctx-size 32768 \
+  --n-gpu-layers 0 --batch-size 512 --metrics
 ```
-### 5.3. 启动 `llama-server`
+
+`--ctx-size` 是本例的配置值，请按模型支持范围和设备可用内存调整。若服务无法启动，先检查模型文件和终端日志。
+
+### 5.2. 检查服务并连接 Claude Code
+
+保持终端 A 运行。在开发板的终端 B 中加载第 1 节的 Node.js 环境，检查服务状态和模型名称。
 
 ```bash
-llama-server -m Qwen2.5-0.5B-Instruct-Q4_0.gguf -t 8 --host 127.0.0.1 --port 8080 --ctx-size 153600 --n-gpu-layers 0 --batch-size 512 --metrics --no-mmap
+curl -fsS http://127.0.0.1:8080/health
+curl -fsS http://127.0.0.1:8080/v1/models
 ```
 
-本例中，首次请求的输入超过 17,000 个 token，15,360 的上下文长度不足。示例将 `--ctx-size` 设为 `153600`，请根据模型和设备内存调整。
-
-### 5.4. 运行 Claude Code
-
-保持模型服务运行，在另一个已配置环境变量的终端中启动 Claude Code，然后输入 `Hello`。
+确认服务就绪且列表中存在 `qwen2.5:0.5b` 后，运行以下命令并输入 `Hello`。本例的本机服务未启用密钥校验，`llama` 仅为客户端占位值。请确认服务版本支持 `/v1/messages`；健康检查成功并不代表所有工具调用均兼容。
 
 ```bash
-claude --model qwen2.5:0.5b
+env -u ANTHROPIC_API_KEY ANTHROPIC_BASE_URL=http://127.0.0.1:8080 \
+  ANTHROPIC_AUTH_TOKEN=llama claude --model qwen2.5:0.5b
 ```
+
+以上变量仅对本次进程生效。退出 Claude Code 后，在终端 A 按 Ctrl+C 停止服务。
 
 ![使用端侧模型启动 Claude Code](../../../static/claude-llama1.png)
 

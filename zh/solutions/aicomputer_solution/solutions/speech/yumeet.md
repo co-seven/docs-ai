@@ -59,13 +59,15 @@ sudo apt update
 sudo apt install yumeet llm-sdk sm-sdk
 ```
 
-## 源码下载
+安装完成后，请直接进入[快速开始](#快速开始)。运行应用无需修改源码仓库配置。
+
+## 源码下载（可选，仅供开发者）
 
 在 Bianbu 环境中，可以直接通过 `apt` 获取 `yumeet` 的源码包。
 
 ### 1. 配置 `apt` 源
 
-确认 `/etc/apt/sources.list.d/bianbu.sources` 中的 `Types` 同时包含 `deb` 和 `deb-src`：
+以下内容仅作配置示例，请保留系统原有的发行版、组件和签名配置。确认 `/etc/apt/sources.list.d/bianbu.sources` 中的 `Types` 同时包含 `deb` 和 `deb-src`：
 
 ```text
 Types: deb deb-src
@@ -105,7 +107,7 @@ apt source yumeet
 首次使用建议确认以下服务配置：
 
 1. **大模型服务**：默认 `Qwen3.5-2B`
-2. **语言服务**：默认 `Qwen3-ASR-0.6B`
+2. **语音识别服务（ASR）**：默认 `Qwen3-ASR-0.6B`
 3. **翻译服务**：默认 `HY-MT1.5-1.8B`
 
 ![AI服务配置](../../../static/yumeet-1.png)
@@ -175,7 +177,7 @@ apt source yumeet
 
 默认服务加载行为：
 
-1. 点击“开始转录”或“导入音频”时，会加载语言服务和翻译服务
+1. 点击“开始转录”或“导入音频”时，会加载语音识别服务和翻译服务
 2. 点击“生成总结”或“暂停→结束”时，会加载大模型服务
 3. 在“详细会议记录”页面点击“下载总结”时，也会调用大模型服务
 

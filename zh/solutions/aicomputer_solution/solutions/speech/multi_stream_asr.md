@@ -108,14 +108,14 @@ sidebar_position: 1
 
 ### 方式一：安装 Bianbu DEB（推荐）
 
-在 K3 Bianbu 4.0 LXQt/GNOME 系统上，通过软件源安装：
+软件源和本地 DEB 两种安装方式任选其一。在 K3 Bianbu 4.0 LXQt/GNOME 系统上，推荐使用软件源安装。
 
 ```bash
 sudo apt update
 sudo apt install multi-stream-asr
 ```
 
-如果已经下载了本地 DEB 文件，则在文件所在目录安装：
+若使用本地安装包，请确认当前目录仅有一个匹配系统架构和版本的 `multi-stream-asr_*.deb` 文件。安装依赖和下载模型仍需联网。
 
 ```bash
 sudo apt install ./multi-stream-asr_*.deb
@@ -137,12 +137,25 @@ sudo apt install --reinstall multi-stream-asr
 
 在桌面系统中，安装脚本会让服务以检测到的桌面用户运行，使应用能够访问该用户的 PipeWire/PulseAudio 会话和麦克风设备；未检测到桌面用户时使用专用的 `multi-stream-asr` 系统用户。
 
-### 方式二：从源码一键配置
+安装完成后，直接进入 [Bianbu DEB 启动](#bianbu-deb-启动)。无需执行后面的源码安装步骤。
 
-在仓库根目录执行：
+### 方式二：使用脚本配置源码环境（开发者）
+
+**方式二与方式三的共同前提**：请先从项目维护者处取得配套版本的源码、模型清单和校验值。进入包含 `pyproject.toml` 和 `scripts/setup.sh` 的项目根目录。如果缺少以下文件或无法取得配套运行时，请改用方式一。
+
+- 真实离线识别需要与模型匹配的 `*.dynq.batched.onnx` 前端。脚本下载的静态 `*.dynq.onnx` 不能直接替代。请按“选择模型并设置模型目录”中的文件表准备所选模型，再按发布清单核对文件名和校验值。
+- K3 需要能通过 PATH 调用、支持连续批处理的 `llama-server`。可通过 Bianbu 软件包 `llama.cpp-tools-spacemit` 提供。先检查版本和选项。
 
 ```bash
-scripts/setup.sh
+command -v llama-server
+llama-server --version
+llama-server --help 2>&1 | grep -F -- '--cont-batching'
+```
+
+在项目根目录执行脚本。
+
+```bash
+bash scripts/setup.sh
 ```
 
 脚本会依次完成：
@@ -161,14 +174,11 @@ scripts/setup.sh
 | `--skip-python` | 只安装或校验模型，跳过 Python 环境 |
 | `--models-dir PATH` | 指定模型安装目录 |
 
-> ⚠️ **源码方式的两处前置条件**：
->
-> 1. 运行时必需的 batched 编码器前端（`*.dynq.batched.onnx`）**不会**由 `scripts/setup.sh` 提供。脚本只下载静态的 `*.dynq.onnx` 前端，batched 前端是本地、被 git 忽略的前置文件，需要人工放入对应模型目录。
-> 2. K3/RISC-V 主机必须系统级安装 continuous-batching `llama-server`，可执行文件需能通过 `PATH` 解析，依赖库需能通过系统动态链接器解析。项目不内置运行时，也不修改 `LD_LIBRARY_PATH`。
+脚本结束后，将配套的 batched 前端放入对应模型目录并复核校验值。若发布方提供 `SHA256SUMS`，在该清单指定的基准目录执行 `sha256sum -c SHA256SUMS`。
 
-上述文件和运行时由 Bianbu DEB 及其依赖自动部署，使用 DEB 时无需执行 `scripts/setup.sh` 或创建源码虚拟环境。
+### 方式三：手动配置源码环境（开发者）
 
-### 方式三：从源码手动安装（远程 / 开发者）
+仍需满足方式二列出的前提。以下命令只安装 Python 依赖。先准备 Python 3.13、对应的 venv 和 PortAudio，再按模型表准备在线 Zipformer、所选离线模型及其 batched 前端。若软件源不提供所需架构的安装包，请使用 DEB 方式。
 
 ```bash
 python3.13 -m venv .venv313
@@ -204,14 +214,18 @@ journalctl -u multi-stream-asr -f
 
 ### 源码方式启动 Web 服务
 
+在源码根目录执行 `ss -ltn 'sport = :8000'` 检查端口。若 DEB 服务已运行，直接访问现有服务。若需独立调试，请使用空闲端口并同步修改浏览器地址。不要让两个实例同时使用相同的离线模型服务端口。
+
 ```bash
 . .venv313/bin/activate
-python -m multi_stream_asr.main --host 0.0.0.0 --port 8000
+python -m multi_stream_asr.main --host 127.0.0.1 --port 8000
 ```
 
-浏览器打开 `http://<设备IP>:8000/`。初次使用可先离线打开仓库内的 `docs/web-ui-tutorial.html`，它无需后端即可在页面内模拟完整的“配置 → 加载 → 识别 → 卸载”流程。
+在开发板上打开 `http://127.0.0.1:8000/`。如需在受信任的局域网访问，请将 `--host` 改为开发板的局域网地址，并在浏览器中使用相同地址。初次使用可先离线打开仓库内的 `docs/web-ui-tutorial.html`，它无需后端即可在页面内模拟完整的“配置 → 加载 → 识别 → 卸载”流程。
 
 ### 源码方式进行 Headless 验证
+
+先退出自己启动的 Web 实例，避免真实识别时与其他任务争用运行时资源。
 
 进入虚拟环境后，先用 fake 模式验证进程与流水线是否正常，再跑真实模式：
 
@@ -324,15 +338,22 @@ DEB 与源码方式使用同一套 Web 界面和操作流程。DEB 已自动准�
 
 ## 命令行使用
 
-DEB 中的命令入口为 `/opt/multi-stream-asr/multi-stream-asr/bin/multi-stream-asr`；源码方式的入口为 `python -m multi_stream_asr.main`。两者接受相同参数，未指定 `--headless` 时默认进入 Web 模式：
+**DEB 安装**：Web 服务由 systemd 管理。以下命令可在可写工作目录中检查命令入口及模拟流水线，无需手动启动第二个 Web 服务。
 
 ```bash
-# Bianbu DEB
-/opt/multi-stream-asr/multi-stream-asr/bin/multi-stream-asr --host 0.0.0.0 --port 8000
-
-# 源码
-python -m multi_stream_asr.main --host 0.0.0.0 --port 8000
+ASR=/opt/multi-stream-asr/multi-stream-asr/bin/multi-stream-asr
+"$ASR" --help
+"$ASR" --headless --fake --lanes 1
 ```
+
+**源码安装**：在源码根目录激活虚拟环境后使用 Python 入口。
+
+```bash
+. .venv313/bin/activate
+python -m multi_stream_asr.main --headless --fake --lanes 4
+```
+
+模拟模式会生成运行记录，不验证真实模型的识别效果。未指定 `--headless` 时，命令行默认进入 Web 模式。
 
 | 参数 | 说明 |
 | --- | --- |
@@ -380,7 +401,7 @@ DEB 的在线模型目录为 `/var/lib/sm-sdk/models/asr/sherpa-onnx-streaming-z
 
 ### 输入格式约束
 
-本地 WAV 输入必须为 16 kHz、单声道、PCM。可在不启动模型时先校验：
+本地 WAV 输入必须为 16 kHz、单声道、PCM。以下校验示例适用于已安装项目模块的源码虚拟环境。先激活 `.venv313`，并将示例路径换成实际 WAV 文件。
 
 ```bash
 python - <<'PY'
