@@ -378,15 +378,15 @@ GGML_SPACEMIT_WORKERS=4 SPACEMIT_PERFER_CORE_ID=0,1,2,3 \
 
 - K3
 > - llama.cpp版本：[0.2.6](https://github.com/spacemit-com/llama.cpp/releases/download/v0.2.6/spacemit-llama.cpp.riscv64.0.2.6.tar.gz) · [SpineRuntime](https://github.com/spacemit-com/spine-runtime)
-> - 推理引擎版本：[SpacemiT ONNX Runtime 2.0.8](https://github.com/spacemit-com/onnxruntime/releases/download/2.0.8/spacemit-ort.riscv64.2.0.8.tar.gz)
+> - 推理引擎版本：[SpacemiT EP 2.1.0-a4](https://github.com/spacemit-com/spacemit-ep/releases/download/2.1.0-a4/spacemit-ort.riscv64.2.1.0-a4.tar.gz)（ONNX Runtime 1.31.1）
 > - OS：bianbu-4.0.1
-> - date：2026-12-09
+> - date：2026-12-23
 
 - K1
 > - llama.cpp版本：[0.2.6](https://github.com/spacemit-com/llama.cpp/releases/download/v0.2.6/spacemit-llama.cpp.riscv64.0.2.6.tar.gz) · [SpineRuntime](https://github.com/spacemit-com/spine-runtime)
-> - 推理引擎版本：[SpacemiT ONNX Runtime 2.0.8](https://github.com/spacemit-com/onnxruntime/releases/download/2.0.8/spacemit-ort.riscv64.2.0.8.tar.gz)
+> - 推理引擎版本：[SpacemiT EP 2.1.0-a4](https://github.com/spacemit-com/spacemit-ep/releases/download/2.1.0-a4/spacemit-ort.riscv64.2.1.0-a4.tar.gz)（ONNX Runtime 1.31.1）
 > - OS：bianbu-2.2
-> - date：2026-12-09
+> - date：2026-12-23
 
 ### 测试方式
 
@@ -394,7 +394,7 @@ GGML_SPACEMIT_WORKERS=4 SPACEMIT_PERFER_CORE_ID=0,1,2,3 \
 
 ```bash
 export LLAMA_CPP_DIR=/path/to/spacemit-llama.cpp.riscv64.0.2.6
-export ORT_DIR=/path/to/spacemit-ort.riscv64.2.0.8
+export ORT_DIR=/path/to/spacemit-ort.riscv64.2.1.0-a4
 export SPINE_RUNTIME_DIR=/path/to/spine-runtime
 export LD_LIBRARY_PATH="$LLAMA_CPP_DIR/lib:$ORT_DIR/lib:$SPINE_RUNTIME_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
