@@ -66,6 +66,8 @@ sudo apt install file2md
 
 `apt` 会一并解析 File2MD 的系统依赖，其中 AI 推理运行时要求 `python3-spacemit-ort` 版本不低于 2.0.6。首次安装还会下载并校验约 1.6 GB 的模型包，请确保网络连接稳定并预留足够的磁盘空间。
 
+安装后可用一份不含敏感信息的单页 PDF 验证。按下文启动应用，等待模型就绪，添加 PDF 并单击**开始转换**。转换完成后，对照原文检查标题和正文，再导出 Markdown 并打开确认内容完整。
+
 ## 快速开始
 
 ### 1. 启动应用
@@ -166,12 +168,12 @@ File2MD 将程序、配置、模型、任务数据和缓存分开存放：
 File2MD 由 `file2md.service` 管理。应用无法打开、任务长时间没有进度或预览失败时，可以依次检查服务状态、日志和监听端口：
 
 ```bash
-systemctl status file2md.service
-journalctl -u file2md.service -f
-ss -ltn | grep 8070
+systemctl status file2md.service --no-pager
+journalctl -u file2md.service -n 50 --no-pager
+ss -ltn 'sport = :8070'
 ```
 
-正常情况下，端口检查应显示服务仅监听 `127.0.0.1:8070`。该地址只供当前设备上的桌面窗口或浏览器访问，不会默认向局域网开放。
+正常情况下，端口检查应显示服务仅监听 `127.0.0.1:8070`。该地址只供当前设备上的桌面窗口或浏览器访问，不会默认向局域网开放。远程电脑上的 `127.0.0.1` 指向电脑自身，请在开发板上检查该地址。
 
 ### 常见情况
 

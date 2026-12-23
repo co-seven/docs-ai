@@ -104,60 +104,55 @@ sudo apt install yolo-demo
 
 ### 方式二：源码安装（开发者）
 
-下载源码：
+先确认 `git --version` 可用，缺少 Git 时先执行 `sudo apt install git`。以下两种克隆方式任选一种。默认使用 HTTPS。
 
 ```bash
-# ssh 下载，需要配置 ssh 密钥
-git clone git@github.com:spacemit-com/multi-stream-vision.git
-# http 下载
 git clone https://github.com/spacemit-com/multi-stream-vision.git
+```
+
+已配置 GitHub SSH 密钥时，可改用以下命令。
+
+```bash
+git clone git@github.com:spacemit-com/multi-stream-vision.git
 ```
 
 安装依赖：
 
 ```bash
 sudo apt install -y \
-  build-essential cmake \
+  git curl build-essential cmake pkg-config \
   qtbase5-dev libqt5opengl5-dev \
   libopencv-dev libyaml-cpp-dev \
   opencl-headers ocl-icd-opencl-dev \
-  libgles-dev mpp2 \
+  libgles-dev mpp \
   spacemit-onnxruntime
 ```
 
-进入源码目录后执行：
+在执行克隆命令的目录中，进入包含 `CMakeLists.txt` 的子目录。确认 `pkg-config` 能找到 MPP 后再编译。
 
 ```bash
-cd /root/release/yolo-demo
+cd multi-stream-vision/yolo-demo
+pkg-config --modversion spacemit_mpp
 cmake -S . -B build
 cmake --build build -j8
 ```
 
-编译完成后，可执行文件位于：
-
-```text
-/root/release/yolo-demo/build/yolo-demo
-```
+编译后在当前目录执行 `./build/yolo-demo --help`，确认可执行文件及其动态库可用。源码构建不会自动安装系统配置、视频和模型。
 
 ## 快速开始
 
 ### 1. 启动应用
 
-点击左下角应用菜单，搜索 **YOLO Demo**，然后点击应用图标。应用窗口打开后会自动启动视频分析，无需再点击启动按钮。
+在开发板桌面中选择一种方式启动。应用打开后自动开始分析，无需重复启动。
 
-如果设备刚运行过其他 AI 推理任务，建议先确认这些任务已经退出，再清理遗留的 TCM 占用：
-
-```bash
-spacemit-tcm-smi -c
-```
-
-> ⚠️ **重要提示**：不要在 `yolo-demo` 或其他推理程序运行时清理 TCM。
-
-也可以在终端中直接运行：
+- **APT 安装**：从应用菜单打开 **YOLO Demo**，或在终端执行 `yolo-demo`。
+- **源码构建**：在 `multi-stream-vision/yolo-demo` 目录检查 `configs/default.yaml` 引用的视频、模型与配置文件。若未部署到系统目录，请先准备资源并把路径改为实际位置，再执行下列命令。
 
 ```bash
-yolo-demo
+./build/yolo-demo -c configs/default.yaml
 ```
+
+若提示 TCM 分配失败，请按文末的故障排查步骤处理。
 
 ### 2. 查看分析结果
 
@@ -199,13 +194,13 @@ yolo-demo
 
 应用内置三个模型：yolov8m.q.onnx、yolov8n.q.onnx、yolov8s.q.onnx，即 YOLOv8 Nano/Small/Medium。
 
-其他模型可以从`https://archive.spacemit.com/spacemit-ai/model_zoo/vision/`获取或通过下载脚本下载到指定目录：
+其他模型可从 `https://archive.spacemit.com/spacemit-ai/model_zoo/vision/` 获取。以下脚本位于源码的 `multi-stream-vision/yolo-demo` 目录。仅通过 APT 安装时，请先按上文获取源码并进入该目录。
 
 ```bash
-sudo ./scripts/download_models.sh /usr/share/yolo-demo
+bash scripts/download_models.sh
 ```
 
-> ⚠️ **重要提示**：切换模型前应确认对应 ONNX 模型已经安装在 `/usr/share/yolo-demo` 下。较大的模型通常具有更高精度，但会降低多路总帧率。
+脚本默认下载到源码目录下的 `assets/`。如需供系统安装版使用，改用 `sudo bash scripts/download_models.sh /usr/share/yolo-demo`。切换模型前，请确认配置文件指向实际的 ONNX 模型。较大的模型通常具有更高精度，但会降低多路总帧率。
 
 ### 使用纯统计模式
 
@@ -222,16 +217,18 @@ sudo ./scripts/download_models.sh /usr/share/yolo-demo
 ```bash
 yolo-demo \
   -c /usr/share/yolo-demo/configs/default.yaml \
-  -l 12 \
+  -l 4 \
   -m yolov8n
 ```
+
+本文示例先使用 4 路。部分版本（如 Bianbu 软件包 1.0.4）的 `--help` 将布局列为 4、9、16，而源码示例配置为 12 路。使用 12 路前，请核对当前版本的界面、配置和可用视频源数量，不要仅凭帮助文本判断支持的布局。
 
 常用参数：
 
 | 参数 | 说明 |
 | --- | --- |
 | `-c, --config <path>` | 指定 YAML 配置文件 |
-| `-l, --layout <num>` | 指定 4、9 或 12 路布局 |
+| `-l, --layout <num>` | 指定布局路数，例如 4 或 9；其他取值以当前版本实际支持情况为准 |
 | `-m, --model <id>` | 指定模型 ID |
 | `-h, --help` | 查看帮助 |
 | `-v, --version` | 查看版本 |
@@ -418,13 +415,7 @@ infer_q=... run_active=... infer=... post=... total=... det=...
 spacemit-tcm-smi
 ```
 
-清理 TCM：
-
-```bash
-spacemit-tcm-smi -c
-```
-
-不要在 `yolo-demo` 或其他推理程序运行时清理 TCM。
+先退出 YOLO Demo，并确认其他推理任务均已结束。若仍有占用，先核对进程归属。仅在确认资源已遗留且无人使用时，才执行 `spacemit-tcm-smi -c`。清理后重新运行 `spacemit-tcm-smi` 检查空闲块，再启动应用。
 
 ### MPP 打印多个 `/dev/videoX is not a M2M device`？
 

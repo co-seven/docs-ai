@@ -74,21 +74,21 @@ http://127.0.0.1:3080
 
 ### 创建 `dsh` 命令
 
-执行下面的命令，创建用户级 `dsh` 命令：
+执行下面的命令，创建用户级 `dsh` 命令。若 `~/.local/bin/dsh` 已存在，请先核对并备份原文件。
 
 ```
 mkdir -p "$HOME/.local/bin"
 
 printf '%s\n' \
   '#!/bin/sh' \
-  'exec node --expose-internals "$HOME/deepseek-harness-k3/node_modules/@deepseek-ai/dsh/lib/bin.js" "$@"' \
+  'exec node --expose-internals "$HOME/deepseek-harness-k3/node_modules/.bin/dsh" "$@"' \
   > "$HOME/.local/bin/dsh"
 
 chmod 755 "$HOME/.local/bin/dsh"
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-验证配置是否正常：
+上面的 `export` 仅修改当前终端的搜索路径。在新终端中先执行 `command -v dsh`。如果没有输出，请将 `$HOME/.local/bin` 加入用户的 PATH，再验证版本。
 
 ```
 dsh --version

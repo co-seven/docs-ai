@@ -148,15 +148,9 @@ make update        # 把子模块快进到本仓库记录的提交
 
 构建与出包由各组件的 `debian/rules`、CI 和 Bianbu 镜像流水线完成，产物按 Debian 包名（例如 `bianbu-agent-securityd`、`bianbu-agent-runtime`）进入系统镜像。目标硬件方面，`bianbu-agent-runtime` 目前支持 SpacemiT K3（riscv64）；`bibit-voice`、`lxqt-schedule` 面向 K3 / Bianbu Desktop；纯前端插件与 `bianbu-skill` 与架构无关。
 
-在 K3 设备上安装（Bianbu 系统、LXQt 桌面，确保网络连接正常）：
+在 K3 的 Bianbu LXQt 桌面环境中，请按 [BiBit 快速开始](user_guide/quickstart.md) 更新软件包索引并安装 `bi-bit`。无需为此执行全系统升级。
 
-```bash
-sudo apt update
-sudo apt upgrade
-sudo apt install bi-bit
-```
-
-首次安装会自动下载本地模型。之后按需添加云端大模型的 API Key，配置方法见 [模型 Provider 配置指南](user_guide/runtime/providers.md)。更多功能与操作步骤见 [BiBit 快速使用指南](user_guide/quickstart.md)。
+首次安装会自动下载本地模型。之后按需添加云端大模型的 API Key，配置方法见 [模型 Provider 配置指南](user_guide/runtime/providers.md)。
 
 ---
 

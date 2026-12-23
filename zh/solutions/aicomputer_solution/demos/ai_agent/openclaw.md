@@ -8,7 +8,7 @@ sidebar_position: 2
 
 - 平台: Linux RISC-V 64
 - Node.js: >= 22.12.0
-- 包管理器: pnpm 10.23.0
+- 包管理器：随 Node.js 安装的 npm。以下两种安装方式均不需要 pnpm。
 - 硬件：进迭时空 K1 或 K3 开发板
 
 ## 平台支持情况
@@ -65,6 +65,8 @@ NVM_NODEJS_ORG_MIRROR=https://archive.spacemit.com/nodejs/k1 nvm install 22
 输入：
 ```
 nvm use 22
+node --version
+npm --version
 ```
 
 ### 4. 安装 OpenClaw
@@ -82,6 +84,8 @@ npm install -g --legacy-peer-deps @dengxifeng/openclaw@2026.3.8-riscv64.1 --regi
 ```bash
 npm install -g --legacy-peer-deps ./openclaw-2026.3.8-riscv64.1.tgz
 ```
+
+执行 `openclaw --version` 检查安装结果。使用本地安装包时，npm 仍可能联网获取依赖。
 
 ### 5. 配置 OpenClaw
 
@@ -101,8 +105,6 @@ http://127.0.0.1:18789/#token=<本次生成的令牌>
 ```
 
 在开发板的浏览器中打开终端输出的完整地址，进入 OpenClaw Web 界面。地址中包含访问令牌，请勿转发。
-
-![OpenClaw 配置完成后的访问提示](../../../static/image-3.png)
 
 ## 开发者指南：构建与二次开发
 

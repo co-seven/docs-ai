@@ -139,10 +139,15 @@ Seewise 采用客户端-服务器架构，分为三层：
 
 ### 日志位置
 
-- 后端日志：`~/.seewise-2/logs/backend.log`
-- 前端日志：`~/.seewise-2/logs/frontend.log`
-- 模型日志：`~/.seewise-2/logs/vlm.log`、`~/.seewise-2/logs/embedding.log`、`~/.seewise-2/logs/rerank.log`
-- systemd 方式：`journalctl -u seewise-2.service -f`
+先确认服务状态、运行账户和工作目录，再查看最近的日志。
+
+```bash
+systemctl status seewise-2.service --no-pager
+systemctl show seewise-2.service -p User -p WorkingDirectory
+journalctl -u seewise-2.service -n 80 --no-pager
+```
+
+以下 `~` 指服务账户的主目录。请结合实际工作目录确认数据路径。默认日志位于 `~/.seewise-2/logs/`，不同版本的文件名可能包含端口号。按修改时间查找 `backend`、`frontend`、`vlm`、`embedding` 或 `rerank` 对应的日志。
 
 ### 缓存与数据目录
 
@@ -152,16 +157,15 @@ Seewise 采用客户端-服务器架构，分为三层：
 - SQLite 数据库：`~/.seewise-2/data/video_search.db`
 - 向量索引：`~/.seewise-2/data/vector_store.db`
 
-1. 先停止服务：`sudo systemctl stop seewise-2.service`
-2. 备份或删除缓存目录：
-   ```bash
-   rm -rf ~/.seewise-2/data/videos/*
-   rm -rf ~/.seewise-2/data/frames/*
-   rm -rf ~/.seewise-2/data/thumbnails/*
-   rm -f ~/.seewise-2/data/video_search.db
-   rm -f ~/.seewise-2/data/vector_store.db
-   ```
-3. 如果要重新下载模型：删除模型目录后重新执行模型下载流程。
+#### 清理缩略图
+
+1. 确认没有正在进行的上传、录制或检索任务，记录服务原始状态。服务正在运行时，执行 `sudo systemctl stop seewise-2.service` 并确认已停止。
+2. 使用服务账户，在已确认的数据目录中将需要清理的缩略图移到单独的备份目录。保留原视频、抽帧文件、数据库和向量索引。
+3. 如果服务原先在运行，执行 `sudo systemctl start seewise-2.service`。打开 `http://127.0.0.1:8084`，检索一段已知视频并检查预览。若预览缺失，停服后将缩略图恢复到原位置，再启动服务。
+
+#### 重置视频库
+
+重置会影响所有已导入视频及其索引。仅在明确需要重建时进行。停服后，完整备份服务账户下的 `.seewise-2/data/` 目录并核对备份。按所用版本的维护流程重建视频库，不要只删除某一个数据库。若需回滚，停服后将整套数据恢复到原目录并检查属主和权限。恢复服务后，检查 8084 页面、视频播放和检索结果。
 
 ## 常见问题 FAQ
 
@@ -171,7 +175,7 @@ A: 首先检查 `systemctl status seewise-2.service`；如果是依赖问题，�
 
 ### Q: 模型无法下载或模型服务未启动？
 
-A: 检查日志 `~/.seewise-2/logs/vlm_8071.log` / `embedding_8072.log` / `rerank_8073.log`，确认问题原因。
+A: 按“日志位置”查看模型服务的最新日志，确认模型目录、可用磁盘空间和下载状态。
 
 ### Q: RTSP 连接失败？
 
@@ -187,11 +191,11 @@ A: 试试切换检索模式（语义 / 关键词 / 混合）和开启 Rerank；�
 
 ### Q: 需要清理缓存后重新开始？
 
-A: 先停止服务，再删除 `~/.seewise-2/data/video_search.db`、`~/.seewise-2/data/vector_store.db` 和 `data/frames/`、`data/thumbnails/`、`~/.seewise-2/data/videos/`。
+A: 先判断是预览异常还是需要重建索引。按“清理缩略图”或“重置视频库”处理，避免删除原始视频。
 
 ### 搜索失败时如何排查向量维度不匹配的问题？
 
-检查后端日志中是否有向量维度不匹配的错误。以下为 `~/.seewise-2/logs/backend_8084.log` 中的示例。
+在后端最新日志中查找向量维度不匹配的错误，例如：
 
 ```
 File "app/routes/search.py", line 49, in search
@@ -201,4 +205,4 @@ File "app/services/vector_store.py", line 119, in query
 ValueError: shapes (1024,) and (768,) not aligned: 1024 (dim 0) != 768 (dim 0)
 ```
 
-如遇见这样的情况，请重启应用并切换回正确的embedding模型。
+切换回建立索引时使用的向量模型，再重新检索。需要更换向量模型时，先备份数据，再用新模型重建索引。
