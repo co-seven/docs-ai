@@ -29,13 +29,13 @@ Bianbu Agentic 按职责自上而下分成六层：应用、运行时、能力�
 
 | 层级 | 职责 | 主要组件 |
 | --- | --- | --- |
-| 应用 · Agent | 跑在 Agent OS 上的各类应用，开发者可基于底座和 Skill 快速生产自己的 Agent | BiBit、知识问答 Agent、开发调试 Agent、个人记忆 Agent |
-| 运行时 · Harness | Agent 全生命周期：会话事件流、生命周期、模型调用、Tool / Plugin 执行；安全与沙箱统一收口 | bianbu-agent-runtime、bianbu-agent-security |
+| 应用 · Agent | 运行在 Agent OS 上的应用。开发者可复用系统服务和技能（Skill）开发智能体 | BiBit、知识问答 Agent、开发调试 Agent、个人记忆 Agent |
+| 运行时 · Harness | 管理智能体的生命周期和会话事件流，调度模型、工具和插件，统一执行安全策略与沙箱隔离 | bianbu-agent-runtime、bianbu-agent-security |
 | 记忆子系统 | 独立守护进程，按账号、Agent、记忆空间建立命名空间，多 Agent 数据互不可见；分 L1 会话、L2 工作、L3 长期记忆 | bianbu-agent-memory |
 | 能力服务 · Services | 把底层能力包装成用户可感知的服务：意图理解与任务编排、本地知识检索；当前主要面向 Bianbu LXQt 桌面 | bibit-intent、bibit-filesearch |
-| 资源与工具 · Tooling | 能力从哪里来：开放技能库一键安装，Skill / Plugin / MCP / Expert 统一管理 | bianbu-skill、agent-power-manager |
+| 资源与工具 · Tooling | 支持从开放技能库安装技能，统一管理技能、插件、MCP 服务和专家 | bianbu-skill、agent-power-manager |
 | AI 能力栈 · AI Stack | 多引擎推理适配不同硬件与模型，模型生命周期管理、多模型并发与任务感知调度、端云决策 | ai-sdk |
-| 系统接口与底座 | 承载适配 RISC-V 的 OS 系统，各层通过标准接口对接 | Bianbu等系统 |
+| 系统接口与底座 | 为上层组件提供适配 RISC-V 的操作系统接口 | Bianbu 等系统 |
 
 ### 2.2 功能特点
 

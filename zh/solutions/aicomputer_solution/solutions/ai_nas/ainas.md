@@ -5,15 +5,15 @@ sidebar_position: 1
 
 # AI NAS 开发指南
 
-**NAS**(Network Attached Storage)是以网络协议对外提供文件、对象、备份、媒体与应用服务的专用存储设备。**AI NAS**（AI Network Attached Storage）是在传统 NAS 存储功能基础上，融合本地 AI 推理能力的新型存储设备。区别于传统 NAS 仅提供文件存储与共享服务，AI NAS 可在本地完成图像识别、视频分析、智能检索、多模态问答等 AI 任务，数据无需上传云端，兼顾隐私保护与低延迟响应。
+**NAS**（Network Attached Storage，网络附加存储）通过网络提供文件共享、备份等服务。**AI NAS** 在此基础上增加了本地推理能力，可在设备上完成图像识别、视频分析、智能检索和多模态问答等任务。
 
 ## 核心能力
 
-- **图像智能**：图片自动分类与标签、人脸识别与相册聚合、以图搜图、EXIF 元数据提取。
+- **图像智能**：图片自动分类与标注、人脸识别与相册聚合、以图搜图、EXIF 元数据提取。
 - **视频智能**：视频内容分析与场景切割、智能剪辑与摘要生成、实时视频流目标检测与告警。
 - **文档智能**：OCR 文字识别、PDF/Office 文档解析、语义向量化与全文检索。
-- **本地问答**：大语言模型部署（RAG）、知识库管理、多轮对话与上下文记忆。
-- **模型管理**：本地模型下载、版本切换、量化格式支持、CPU推理后端配置。
+- **本地问答**：大语言模型部署、检索增强生成（RAG）、知识库管理、多轮对话与上下文记忆。
+- **模型管理**：本地模型下载、版本切换、量化格式支持、CPU 推理后端配置。
 
 
 ## 平台支持情况
@@ -43,7 +43,7 @@ sidebar_position: 1
 
 ### Buildroot 开发环境
 
-基于 Buildroot 构建的 Linux SDK，适配 SpacemiT K 系列芯片。包含监管程序接口（OpenSBI）、引导加载程序（U-Boot/UEFI）、Linux 内核、根文件系统（包含各种中间件和库）以及示例等。其目标是为客户提供处理器 Linux 支持，并且可以开发驱动或应用。
+基于 Buildroot 构建的 Linux SDK 适配 SpacemiT K 系列芯片，可用于开发驱动程序和应用。SDK 包含 OpenSBI、引导加载程序（U-Boot/UEFI）、Linux 内核、根文件系统和示例程序。
 
 #### K1 Buildroot
 
@@ -59,22 +59,23 @@ sidebar_position: 1
 
 ### Debian 开发环境
 
-Debian 开发环境基于 Bianbu OS（SpacemiT 官方 Debian 衍生发行版），Bianbu 是为 RISC-V 架构的处理器深度优化的操作系统，基于 Ubuntu 社区源码构建，为进迭时空 AI CPU 提供系统底座。Bianbu 为开发者和用户提供以下版本镜像：
+本节使用 Bianbu OS 搭建开发环境。Bianbu 基于 Ubuntu 社区源码构建，针对 RISC-V 架构进行了优化，提供以下三种系统镜像：
+
 - **GNOME 桌面版本**：原生桌面版，预装 GNOME Shell 桌面环境、Chromium、LibreOffice、MPV 等应用。
-- **LXQt 桌面版本**：基于 LXQt 重新设计和开发的轻桌面，用于轻量级，对资源占用和性能有要求的场景。
-- **Minimal版本**：最小系统版本，提供命令行界面。
+- **LXQt 桌面版本**：采用轻量级 LXQt 桌面环境，适用于系统资源有限的设备。
+- **Minimal 版本**：提供命令行界面的最小系统。
 
-Debian NAS方案基于Bianbu Minimal版本开发，其中K1 Bianbu 2.0基于Ubuntu 24.04社区版本构建，K3 Bianbu 4.0基于Ubuntu 26.04社区版本构建。
+本节的 NAS 方案基于 Bianbu Minimal 版本开发。K1 使用的 Bianbu 2.0 基于 Ubuntu 24.04 构建，K3 使用的 Bianbu 4.0 基于 Ubuntu 26.04 构建。
 
-Bianbu开发环境和Buildroot 开发环境共用bsp源码。
+Bianbu 和 Buildroot 开发环境共用板级支持包（BSP）的源码。
 
 #### K1 Bianbu 镜像
 
-[K1 Bianbu Minimal镜像](https://spacemit.com/community/resources-download/Images%20Collects/K1/Bianbu)
+[K1 Bianbu Minimal 镜像](https://spacemit.com/community/resources-download/Images%20Collects/K1/Bianbu)
 
 #### K3 Bianbu 镜像
 
-[K3 Bianbu Minimal镜像](https://spacemit.com/community/resources-download/Images%20Collects/K3/Bianbu)
+[K3 Bianbu Minimal 镜像](https://spacemit.com/community/resources-download/Images%20Collects/K3/Bianbu)
 
 #### 定制镜像的根文件系统（RootFS）
 
@@ -83,7 +84,8 @@ Bianbu开发环境和Buildroot 开发环境共用bsp源码。
 
 ## 多媒体功能开发
 
-SpacemiT 平台的 VPU 基于 V4L2 框架实现，具有硬件视频编解码功能。
+SpacemiT 平台通过 V4L2 接口提供 VPU 硬件视频编解码能力。
+
 - **解码格式**：H.264 / HEVC / VP8 / VP9 / MJPEG / MPEG-4
 - **编码格式**：H.264 / HEVC / VP8 / VP9 / MJPEG
 
@@ -125,7 +127,7 @@ python3 -c 'import onnxruntime as ort; import spacemit_ort; print(ort.get_availa
 
 ### AI 功能
 
-AI NAS可参考SpacemiT 平台的智算平台[AI SDK](https://www.spacemit.com/community/document/info?lang=zh&nodepath=ai/application_tools/ai-sdk.md)，实现以下AI功能。
+开发者可参考 SpacemiT 的 [AI SDK 文档](https://www.spacemit.com/community/document/info?lang=zh&nodepath=ai/application_tools/ai-sdk.md)，实现以下 AI 功能。
 
 #### 智能媒体库
 
@@ -137,8 +139,8 @@ AI NAS可参考SpacemiT 平台的智算平台[AI SDK](https://www.spacemit.com/c
 #### 私有知识库与 RAG
 
 - **文档接入**：PDF、TXT、Markdown、Office 文档、图片 OCR 后文本。
-- **向量化**：按共享目录、用户、项目或标签生成知识库。
-- **检索增强问答**：LLM SDK 的 /api/chat 支持传入 kb_ids，可对指定知识库进行 RAG 问答。
+- **知识库组织**：按共享目录、用户、项目或标签创建知识库。
+- **检索增强问答**：LLM SDK 的 `/api/chat` 接口支持传入 `kb_ids`，可对指定知识库进行 RAG 问答。
 - **知识库管理**：LLM SDK 提供知识库创建、文件上传、向量化、进度查询、chunk 调试、删除等 API。
 - **资产服务**：LLM SDK 的 Assets 接口可代理 MinIO 静态文件，并支持 Range 请求，适合文档、音频、图片预览。
 
@@ -147,7 +149,7 @@ AI NAS可参考SpacemiT 平台的智算平台[AI SDK](https://www.spacemit.com/c
 - **ASR**：音频文件转写，适合会议录音、家庭语音备忘、视频字幕生成。
 - **TTS**：文本转语音，用于语音播报、无屏设备交互。
 - **VAD**：语音活动检测，减少静音片段处理。
-- **Voiceprint/说话人分离**：用于多说话人会议记录和家庭成员识别。
+- **说话人分离与声纹识别**：说话人分离用于区分会议中不同发言人的语音片段，声纹识别可用于识别家庭成员。
 
 #### 本地 AI 助理
 
@@ -768,7 +770,7 @@ fi
 ## 模型移植
 
 ### inswapper移植示例
-基于 InsightFace 的 inswapper_128.onnx，是一个人脸替换（Face Swap）模型。移植inswapper 到bianbu 4.0 系统AI SDK。
+本节介绍如何在 Bianbu 4.0 的 AI SDK 中集成 InsightFace 的人脸替换模型 `inswapper_128.onnx`。
 
 实现内容包括：
 - 人脸检测：det_10g.onnx
@@ -778,7 +780,7 @@ fi
 - XSlim INT8 量化检测/识别模型
 - 使用 SpaceMITExecutionProvider 运行验证
 
-AI SDK下载
+下载 AI SDK
 
 ```bash
 git clone --recurse-submodules https://github.com/spacemit-com/ai-sdk.git
@@ -790,7 +792,7 @@ git clone --recurse-submodules https://github.com/spacemit-com/ai-sdk.git
 add_model_example(inswapper inswapper)
 ```
 
-inswapper目录结构：
+`inswapper` 目录结构：
 
 ```text
 vision/examples/inswapper/
@@ -813,7 +815,7 @@ cd ai-sdk
 bash vision/examples/inswapper/scripts/download_models.sh
 ```
 
-默认FP32配置
+默认 FP32 配置
 
 vision/examples/inswapper/config/inswapper.yaml
 
@@ -1044,10 +1046,9 @@ OpenMediaVault（简称 OMV）是一个基于 Debian Linux 的开源网络附加
 
 [源码路径](https://github.com/openmediavault/openmediavault)
 
-[Bianbu OMV开发说明文档](https://gitee.com/bianbu/nas-docs)
+[Bianbu OMV 开发文档](https://gitee.com/bianbu/nas-docs)
 
-基于Bianbu系统移植的openmediavault
-![基于Bianbu系统移植的openmediavault](../../../static/ainas-openmediavault.png)
+![openmediavault 在 Bianbu 上的运行界面](../../../static/ainas-openmediavault.png)
 
 ### CasaOS
 
@@ -1056,10 +1057,9 @@ CasaOS 是由国内团队 IceWhale Technology（冰鲸科技） 开发的开源�
 
 [源码路径](https://github.com/IceWhaleTech/CasaOS)
 
-[CasaOS开发说明文档](https://wiki.casaos.io/zh/contribute/development)
+[CasaOS 开发文档](https://wiki.casaos.io/zh/contribute/development)
 
-基于Bianbu系统移植的CasaOS
-![基于Bianbu系统移植的CasaOS](../../../static/ainas-casaos.png)
+![CasaOS 在 Bianbu 上的运行界面](../../../static/ainas-casaos.png)
 
 
 ## 技术支持

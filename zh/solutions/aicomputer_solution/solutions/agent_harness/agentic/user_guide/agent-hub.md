@@ -63,7 +63,7 @@ sidebar_position: 6
 
 上传自定义资源需要 APC API Key。这个 Key 由进迭时空开发者平台提供，获取方式：
 
-1. 访问 [SpaceMiT 开发者平台](https://developer.spacemit.com)，进入个人中心的 **开发者 API Key** 页面。未登录时会先进入统一认证中心，按页面提示登录开发者账号。
+1. 访问 [SpacemiT 开发者平台](https://developer.spacemit.com)，进入个人中心的 **开发者 API Key** 页面。未登录时会先进入统一认证中心，按页面提示登录开发者账号。
 
 ![开发者平台登录页：登录后进入 API Key 页面](../images/apc-portal.png)
 

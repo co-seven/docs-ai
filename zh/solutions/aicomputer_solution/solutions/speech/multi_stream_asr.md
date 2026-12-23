@@ -8,7 +8,7 @@ sidebar_position: 1
 
 ## 产品特点
 
-- **1～8 路任意并发**：支持 1 到 8 之间的任意整数路数，每一路称为一个 lane，独立读取音频与识别
+- **多路并发**：支持同时处理 1 至 8 路音频，每路音频称为一个通道（lane）。
 - **两级识别**：在线 Zipformer 实时输出临时文本，离线 Qwen3-ASR 逐句生成最终文本
 - **独立采集与在线识别**：每路音频由独立子进程采集并执行在线识别。
 - **共享离线服务**：各路通过同一个 `llama-server` 执行 Qwen3-ASR 离线识别。共享服务异常时，多路音频的最终转写都可能受到影响。
@@ -36,8 +36,8 @@ sidebar_position: 1
 
 - **在线识别（Online）**
   - sherpa-onnx 流式 Zipformer（中英双语，`sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20`）
-  - 经 SpaceMiT Execution Provider 加速
-  - 实时产生 partial 文本，并负责 endpoint 切句判断
+  - 经 SpacemiT Execution Provider 加速
+  - 实时输出临时识别结果（partial），并通过端点检测（endpoint）判断句子边界
 - **离线识别（Offline）**
   - Qwen3-ASR 0.6B（q40）或 1.7B（q4km）
   - 由系统安装的 `llama-server` 以连续批处理方式提供 HTTP 服务
@@ -46,7 +46,7 @@ sidebar_position: 1
   - WebSocket 向前端实时广播 partial / pending / final 等事件
 - **音频输入**
   - sounddevice / PortAudio 采集麦克风，16 kHz 单声道 float32，按 100 ms 一帧切分
-  - 本地 WAV 与麦克风统一走每路音频生产线程
+  - 每个通道使用独立的音频输入线程读取本地 WAV 文件或采集麦克风音频
 - **并发与进程**
   - `multiprocessing`（spawn 上下文）创建 lane 子进程
   - asyncio event loop 承载主控与各 lane 的异步调度
@@ -55,7 +55,7 @@ sidebar_position: 1
 
 | 框架 / 组件 | 作用 |
 | --- | --- |
-| sherpa-onnx | 在线 Zipformer 流式识别的封装，经 SpaceMiT EP 加速 |
+| sherpa-onnx | 在线 Zipformer 流式识别的封装，经 SpacemiT EP 加速 |
 | Zipformer（streaming） | 在线识别模型，产生 partial 文本与 endpoint 切句 |
 | Qwen3-ASR（0.6B / 1.7B） | 离线最终转写模型，逐句生成 final 文本 |
 | llama-server（llama.cpp） | 承载共享 Qwen3-ASR 的连续批处理 HTTP 服务 |
@@ -295,7 +295,7 @@ DEB 与源码方式使用同一套 Web 界面和操作流程。DEB 已自动准�
 
 ### 7. 查看性能报告
 
-本次运行自然结束后（文件输入播完、所有 lane 完成、状态回到 `loaded`），页面会自动弹出**性能报告**弹窗。关闭后，可随时点击工具栏的 **Performance Report** 按钮重新打开；该按钮在还没有产生任何结果时是禁用的。手动点击「停止识别」或以 fatal 失败结束时不自动弹窗，但仍可点按钮查看。
+当所有通道的音频文件播放完毕、系统状态返回 `loaded` 时，页面会自动显示**性能报告**。关闭报告后，可点击工具栏中的 **Performance Report** 重新查看。手动停止识别或因严重错误（`fatal`）退出时，页面不会自动显示报告。只有在生成识别结果后，报告按钮才可用。
 
 ![性能报告弹窗（中文）](../../../static/multi_stream_asr/performance-report-zh.png)
 
